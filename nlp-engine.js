@@ -1,0 +1,783 @@
+/**
+ * SATURN Browser-Local Clinical NLP Engine (Soluzione 1)
+ * - 100% client-side deterministic extraction (0 server calls, < 50 ms)
+ * - Italian De-identifier (CF, DOB -> Age, email, phone, Sig./Sig.ra headers)
+ * - Italian AIFA/ATC Insomnia Drug Dictionary + Levenshtein Fuzzy Matching
+ * - Italian NegEx (~60 pre/post negation & family-history triggers)
+ * - 4 Cardio-metabolic Comorbidities + Therapeutic Proxies
+ * - Neurological Macro-Category Classifier + Temporal Duration Parser
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) {
+    module.exports = factory();
+  } else {
+    root.SaturnNLP = factory();
+  }
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const SATURN_DRUG_CLASSES = {
+    BZD: 'Benzodiazepine',
+    ZD: 'Z-drugs',
+    AD: 'Antidepressivi sedativi a basso dosaggio',
+    DORA: "Antagonisti dei recettori dell'orexina (DORA)",
+    MEL: 'Melatonina RP',
+    OFF: 'Antipsicotici / altri off-label'
+  };
+
+  // Dizionario compatto AIFA/ATC (principi attivi + principali nomi commerciali italiani)
+  const DRUG_DICTIONARY = [
+    // --- DORA (N05CM / N05CH) ---
+    { term: 'daridorexant', molecule: 'Daridorexant', cls: SATURN_DRUG_CLASSES.DORA, atc: 'N05CM' },
+    { term: 'quviviq', molecule: 'Daridorexant', cls: SATURN_DRUG_CLASSES.DORA, atc: 'N05CM' },
+    { term: 'lemborexant', molecule: 'Lemborexant', cls: SATURN_DRUG_CLASSES.DORA, atc: 'N05CM' },
+    { term: 'dayvigo', molecule: 'Lemborexant', cls: SATURN_DRUG_CLASSES.DORA, atc: 'N05CM' },
+    { term: 'suvorexant', molecule: 'Suvorexant', cls: SATURN_DRUG_CLASSES.DORA, atc: 'N05CM' },
+
+    // --- Z-DRUGS (N05CF) ---
+    { term: 'zolpidem', molecule: 'Zolpidem', cls: SATURN_DRUG_CLASSES.ZD, atc: 'N05CF02' },
+    { term: 'stilnox', molecule: 'Zolpidem', cls: SATURN_DRUG_CLASSES.ZD, atc: 'N05CF02' },
+    { term: 'sonirem', molecule: 'Zolpidem', cls: SATURN_DRUG_CLASSES.ZD, atc: 'N05CF02' },
+    { term: 'niotal', molecule: 'Zolpidem', cls: SATURN_DRUG_CLASSES.ZD, atc: 'N05CF02' },
+    { term: 'nottem', molecule: 'Zolpidem', cls: SATURN_DRUG_CLASSES.ZD, atc: 'N05CF02' },
+    { term: 'zopiclone', molecule: 'Zopiclone', cls: SATURN_DRUG_CLASSES.ZD, atc: 'N05CF01' },
+    { term: 'imovane', molecule: 'Zopiclone', cls: SATURN_DRUG_CLASSES.ZD, atc: 'N05CF01' },
+    { term: 'eszopiclone', molecule: 'Eszopiclone', cls: SATURN_DRUG_CLASSES.ZD, atc: 'N05CF04' },
+    { term: 'zaleplon', molecule: 'Zaleplon', cls: SATURN_DRUG_CLASSES.ZD, atc: 'N05CF03' },
+    { term: 'sonata', molecule: 'Zaleplon', cls: SATURN_DRUG_CLASSES.ZD, atc: 'N05CF03' },
+
+    // --- BENZODIAZEPINE (N05CD / N05BA) ---
+    { term: 'lormetazepam', molecule: 'Lormetazepam', cls: SATURN_DRUG_CLASSES.BZD, atc: 'N05CD06' },
+    { term: 'minias', molecule: 'Lormetazepam', cls: SATURN_DRUG_CLASSES.BZD, atc: 'N05CD06' },
+    { term: 'noctamid', molecule: 'Lormetazepam', cls: SATURN_DRUG_CLASSES.BZD, atc: 'N05CD06' },
+    { term: 'brotizolam', molecule: 'Brotizolam', cls: SATURN_DRUG_CLASSES.BZD, atc: 'N05CD09' },
+    { term: 'lendormin', molecule: 'Brotizolam', cls: SATURN_DRUG_CLASSES.BZD, atc: 'N05CD09' },
+    { term: 'triazolam', molecule: 'Triazolam', cls: SATURN_DRUG_CLASSES.BZD, atc: 'N05CD05' },
+    { term: 'halcion', molecule: 'Triazolam', cls: SATURN_DRUG_CLASSES.BZD, atc: 'N05CD05' },
+    { term: 'songar', molecule: 'Triazolam', cls: SATURN_DRUG_CLASSES.BZD, atc: 'N05CD05' },
+    { term: 'flurazepam', molecule: 'Flurazepam', cls: SATURN_DRUG_CLASSES.BZD, atc: 'N05CD01' },
+    { term: 'dalmadorm', molecule: 'Flurazepam', cls: SATURN_DRUG_CLASSES.BZD, atc: 'N05CD01' },
+    { term: 'flunox', molecule: 'Flurazepam', cls: SATURN_DRUG_CLASSES.BZD, atc: 'N05CD01' },
+    { term: 'temazepam', molecule: 'Temazepam', cls: SATURN_DRUG_CLASSES.BZD, atc: 'N05CD07' },
+    { term: 'normison', molecule: 'Temazepam', cls: SATURN_DRUG_CLASSES.BZD, atc: 'N05CD07' },
+    { term: 'nitrazepam', molecule: 'Nitrazepam', cls: SATURN_DRUG_CLASSES.BZD, atc: 'N05CD02' },
+    { term: 'mogadon', molecule: 'Nitrazepam', cls: SATURN_DRUG_CLASSES.BZD, atc: 'N05CD02' },
+    { term: 'flunitrazepam', molecule: 'Flunitrazepam', cls: SATURN_DRUG_CLASSES.BZD, atc: 'N05CD03' },
+    { term: 'roipnol', molecule: 'Flunitrazepam', cls: SATURN_DRUG_CLASSES.BZD, atc: 'N05CD03' },
+    { term: 'lorazepam', molecule: 'Lorazepam', cls: SATURN_DRUG_CLASSES.BZD, atc: 'N05BA06' },
+    { term: 'tavor', molecule: 'Lorazepam', cls: SATURN_DRUG_CLASSES.BZD, atc: 'N05BA06' },
+    { term: 'control', molecule: 'Lorazepam', cls: SATURN_DRUG_CLASSES.BZD, atc: 'N05BA06' },
+    { term: 'lorans', molecule: 'Lorazepam', cls: SATURN_DRUG_CLASSES.BZD, atc: 'N05BA06' },
+    { term: 'delorazepam', molecule: 'Delorazepam', cls: SATURN_DRUG_CLASSES.BZD, atc: 'N05BA21' },
+    { term: 'en', molecule: 'Delorazepam', cls: SATURN_DRUG_CLASSES.BZD, atc: 'N05BA21', exactOnly: true },
+    { term: 'dadumir', molecule: 'Delorazepam', cls: SATURN_DRUG_CLASSES.BZD, atc: 'N05BA21' },
+    { term: 'alprazolam', molecule: 'Alprazolam', cls: SATURN_DRUG_CLASSES.BZD, atc: 'N05BA12' },
+    { term: 'xanax', molecule: 'Alprazolam', cls: SATURN_DRUG_CLASSES.BZD, atc: 'N05BA12' },
+    { term: 'frontal', molecule: 'Alprazolam', cls: SATURN_DRUG_CLASSES.BZD, atc: 'N05BA12' },
+    { term: 'valium', molecule: 'Diazepam', cls: SATURN_DRUG_CLASSES.BZD, atc: 'N05BA01' },
+    { term: 'diazepam', molecule: 'Diazepam', cls: SATURN_DRUG_CLASSES.BZD, atc: 'N05BA01' },
+    { term: 'tranquirit', molecule: 'Diazepam', cls: SATURN_DRUG_CLASSES.BZD, atc: 'N05BA01' },
+    { term: 'bromazepam', molecule: 'Bromazepam', cls: SATURN_DRUG_CLASSES.BZD, atc: 'N05BA08' },
+    { term: 'lexotan', molecule: 'Bromazepam', cls: SATURN_DRUG_CLASSES.BZD, atc: 'N05BA08' },
+    { term: 'compendium', molecule: 'Bromazepam', cls: SATURN_DRUG_CLASSES.BZD, atc: 'N05BA08' },
+    { term: 'clonazepam', molecule: 'Clonazepam', cls: SATURN_DRUG_CLASSES.BZD, atc: 'N03AE01', ambiguous: true },
+    { term: 'rivotril', molecule: 'Clonazepam', cls: SATURN_DRUG_CLASSES.BZD, atc: 'N03AE01', ambiguous: true },
+    { term: 'etizolam', molecule: 'Etizolam', cls: SATURN_DRUG_CLASSES.BZD, atc: 'N05BA19' },
+    { term: 'depas', molecule: 'Etizolam', cls: SATURN_DRUG_CLASSES.BZD, atc: 'N05BA19' },
+    { term: 'pasaden', molecule: 'Etizolam', cls: SATURN_DRUG_CLASSES.BZD, atc: 'N05BA19' },
+    { term: 'oxazepam', molecule: 'Oxazepam', cls: SATURN_DRUG_CLASSES.BZD, atc: 'N05BA04' },
+    { term: 'limbial', molecule: 'Oxazepam', cls: SATURN_DRUG_CLASSES.BZD, atc: 'N05BA04' },
+    { term: 'prazepam', molecule: 'Prazepam', cls: SATURN_DRUG_CLASSES.BZD, atc: 'N05BA11' },
+    { term: 'trepidan', molecule: 'Prazepam', cls: SATURN_DRUG_CLASSES.BZD, atc: 'N05BA11' },
+    { term: 'clordiazepossido', molecule: 'Clordiazepossido', cls: SATURN_DRUG_CLASSES.BZD, atc: 'N05BA02' },
+    { term: 'librium', molecule: 'Clordiazepossido', cls: SATURN_DRUG_CLASSES.BZD, atc: 'N05BA02' },
+
+    // --- ANTIDEPRESSIVI SEDATIVI A BASSO DOSAGGIO (N06A) ---
+    { term: 'trazodone', molecule: 'Trazodone', cls: SATURN_DRUG_CLASSES.AD, atc: 'N06AX05' },
+    { term: 'trittico', molecule: 'Trazodone', cls: SATURN_DRUG_CLASSES.AD, atc: 'N06AX05' },
+    { term: 'mirtazapina', molecule: 'Mirtazapina', cls: SATURN_DRUG_CLASSES.AD, atc: 'N06AX11' },
+    { term: 'remeron', molecule: 'Mirtazapina', cls: SATURN_DRUG_CLASSES.AD, atc: 'N06AX11' },
+    { term: 'amitriptilina', molecule: 'Amitriptilina', cls: SATURN_DRUG_CLASSES.AD, atc: 'N06AA09', ambiguous: true },
+    { term: 'laroxyl', molecule: 'Amitriptilina', cls: SATURN_DRUG_CLASSES.AD, atc: 'N06AA09', ambiguous: true },
+    { term: 'trimipramina', molecule: 'Trimipramina', cls: SATURN_DRUG_CLASSES.AD, atc: 'N06AA06' },
+    { term: 'surmontil', molecule: 'Trimipramina', cls: SATURN_DRUG_CLASSES.AD, atc: 'N06AA06' },
+    { term: 'doxepina', molecule: 'Doxepina', cls: SATURN_DRUG_CLASSES.AD, atc: 'N06AA12' },
+    { term: 'mianserina', molecule: 'Mianserina', cls: SATURN_DRUG_CLASSES.AD, atc: 'N06AX03' },
+    { term: 'lantanon', molecule: 'Mianserina', cls: SATURN_DRUG_CLASSES.AD, atc: 'N06AX03' },
+    { term: 'agomelatina', molecule: 'Agomelatina', cls: SATURN_DRUG_CLASSES.AD, atc: 'N06AX22' },
+    { term: 'valdoxan', molecule: 'Agomelatina', cls: SATURN_DRUG_CLASSES.AD, atc: 'N06AX22' },
+    { term: 'thymanax', molecule: 'Agomelatina', cls: SATURN_DRUG_CLASSES.AD, atc: 'N06AX22' },
+
+    // --- MELATONINA RP (N05CH) ---
+    { term: 'circadin', molecule: 'Melatonina RP', cls: SATURN_DRUG_CLASSES.MEL, atc: 'N05CH01' },
+    { term: 'melatonina', molecule: 'Melatonina', cls: SATURN_DRUG_CLASSES.MEL, atc: 'N05CH01' },
+    { term: 'slenyto', molecule: 'Melatonina RP', cls: SATURN_DRUG_CLASSES.MEL, atc: 'N05CH01' },
+
+    // --- ANTIPSICOTICI / ALTRI OFF-LABEL ---
+    { term: 'quetiapina', molecule: 'Quetiapina', cls: SATURN_DRUG_CLASSES.OFF, atc: 'N05AH04' },
+    { term: 'seroquel', molecule: 'Quetiapina', cls: SATURN_DRUG_CLASSES.OFF, atc: 'N05AH04' },
+    { term: 'olanzapina', molecule: 'Olanzapina', cls: SATURN_DRUG_CLASSES.OFF, atc: 'N05AH03' },
+    { term: 'zyprexa', molecule: 'Olanzapina', cls: SATURN_DRUG_CLASSES.OFF, atc: 'N05AH03' },
+    { term: 'promazina', molecule: 'Promazina', cls: SATURN_DRUG_CLASSES.OFF, atc: 'N05AA03' },
+    { term: 'talofen', molecule: 'Promazina', cls: SATURN_DRUG_CLASSES.OFF, atc: 'N05AA03' },
+    { term: 'clorpromazina', molecule: 'Clorpromazina', cls: SATURN_DRUG_CLASSES.OFF, atc: 'N05AA01' },
+    { term: 'largactil', molecule: 'Clorpromazina', cls: SATURN_DRUG_CLASSES.OFF, atc: 'N05AA01' },
+    { term: 'levomepromazina', molecule: 'Levomepromazina', cls: SATURN_DRUG_CLASSES.OFF, atc: 'N05AA02' },
+    { term: 'nozinan', molecule: 'Levomepromazina', cls: SATURN_DRUG_CLASSES.OFF, atc: 'N05AA02' },
+    { term: 'idrossizina', molecule: 'Idrossizina', cls: SATURN_DRUG_CLASSES.OFF, atc: 'N05BB01' },
+    { term: 'atarax', molecule: 'Idrossizina', cls: SATURN_DRUG_CLASSES.OFF, atc: 'N05BB01' },
+    { term: 'niaprazina', molecule: 'Niaprazina', cls: SATURN_DRUG_CLASSES.OFF, atc: 'N05CM16' },
+    { term: 'nopron', molecule: 'Niaprazina', cls: SATURN_DRUG_CLASSES.OFF, atc: 'N05CM16' },
+    { term: 'pregabalin', molecule: 'Pregabalin', cls: SATURN_DRUG_CLASSES.OFF, atc: 'N02BF02', ambiguous: true },
+    { term: 'lyrica', molecule: 'Pregabalin', cls: SATURN_DRUG_CLASSES.OFF, atc: 'N02BF02', ambiguous: true },
+    { term: 'gabapentin', molecule: 'Gabapentin', cls: SATURN_DRUG_CLASSES.OFF, atc: 'N02BF01', ambiguous: true },
+    { term: 'neurontin', molecule: 'Gabapentin', cls: SATURN_DRUG_CLASSES.OFF, atc: 'N02BF01', ambiguous: true },
+    { term: 'doxilamina', molecule: 'Doxilamina', cls: SATURN_DRUG_CLASSES.OFF, atc: 'R06AA09' },
+    { term: 'difenidramina', molecule: 'Difenidramina', cls: SATURN_DRUG_CLASSES.OFF, atc: 'R06AA02' },
+    { term: 'valeriana', molecule: 'Fitoterapico / Valeriana', cls: SATURN_DRUG_CLASSES.OFF, atc: 'N05CM09' }
+  ];
+
+  // Trigger NegEx adattati all'italiano clinico (~60 espressioni)
+  const PRE_NEGATION_TRIGGERS = [
+    'nega', 'negano', 'negato', 'negata', 'negativo per', 'negativa per', 'negativi per',
+    'non presenta', 'non riferisce', 'non assume', 'non soffre di', 'non affetto da', 'non affetta da',
+    'non evidenza di', 'non segni di', 'non storia di', 'non noto', 'non nota', 'non iperteso', 'non ipertesa',
+    'non diabetico', 'non diabetica', 'non obeso', 'non obesa', 'non dislipidemico', 'non dislipidemica',
+    'assenza di', 'in assenza di', 'privo di', 'priva di', 'esente da', 'libero da', 'libera da',
+    'esclude', 'escluso', 'esclusa', 'esclusi', 'si esclude', 'senza', 'sospeso', 'sospesa', 'interrotto', 'interrotta',
+    'no ', 'non '
+  ];
+
+  const POST_NEGATION_TRIGGERS = [
+    'escluso', 'esclusa', 'assente', 'assenti', 'negativo', 'negativa', 'negativi',
+    'non confermato', 'non confermata', 'sospeso', 'sospesa', ': no', ': assente', ': negativo', '(-)'];
+
+  const FAMILY_HISTORY_TRIGGERS = [
+    'familiarità', 'familiarita', 'anamnesi familiare', 'storia familiare',
+    'madre', 'padre', 'genitori', 'genitore', 'fratello', 'sorella', 'nonno', 'nonna', 'zio', 'zia', 'figlio', 'figlia'
+  ];
+
+  const NEURO_CATEGORIES = [
+    {
+      label: 'Malattie neurodegenerative / Demenze / Parkinson',
+      patterns: [
+        /\bmalattia di parkinson\b/i, /\bmorbo di parkinson\b/i, /\bparkinsonismo\b/i, /\bparkinson\b/i,
+        /\bm\.?\s*p\.?\b/i, /\blevodopa\b/i, /\bmadopar\b/i, /\bsinemet\b/i, /\bstalevo\b/i, /\bpramipexol/i, /\bropinirol/i, /\brasagilin/i,
+        /\balzheimer\b/i, /\bdemenza\b/i, /\bdeclino cognitivo\b/i, /\bdecadimento cognitivo\b/i, /\bmci\b/i,
+        /\bmild cognitive impairment\b/i, /\bcorpi di lewy\b/i, /\bfrontotemporale\b/i, /\bsla\b/i,
+        /\bsclerosi laterale amiotrofica\b/i, /\bm\.?\s*a\.?\s*d\.?\b/i, /\bdonepezil\b/i, /\bmemantina\b/i, /\brivastigmina\b/i
+      ]
+    },
+    {
+      label: 'Cefalee / Emicrania',
+      patterns: [
+        /\bemicrania\b/i, /\bcefalea\b/i, /\bmal di testa\b/i, /\bgrappolo\b/i, /\bcluster\b/i,
+        /\bnevralgia del trigemino\b/i, /\berenumab\b/i, /\bfremanezumab\b/i, /\bgalcanezumab\b/i, /\beptinezumab\b/i,
+        /\bsumatriptan\b/i, /\brizatriptan\b/i, /\bzolmitriptan\b/i, /\beletriptan\b/i, /\brimegepant\b/i
+      ]
+    },
+    {
+      label: 'Epilessia',
+      patterns: [
+        /\bepilessia\b/i, /\bcrisi epilettich/i, /\bcrisi comizial/i, /\bcomizialit/i,
+        /\blevetiracetam\b/i, /\bkeppra\b/i, /\bacido valproico\b/i, /\bvalproato\b/i, /\bdepakin\b/i,
+        /\blacosamide\b/i, /\bvimpat\b/i, /\blamotrigina\b/i, /\blamictal\b/i, /\bcarbamazepina\b/i, /\btegretol\b/i,
+        /\bperampanel\b/i, /\bfycompa\b/i, /\bbrivaracetam\b/i, /\bcenobamato\b/i
+      ]
+    },
+    {
+      label: 'Malattie demielinizzanti (SM / NMOSD)',
+      patterns: [
+        /\bsclerosi multipla\b/i, /\bsm\b/i, /\bsmrr\b/i, /\bsmsp\b/i, /\bsmpp\b/i,
+        /\bnmosd\b/i, /\bmogad\b/i, /\bmielite\b/i, /\bneurite ottica\b/i,
+        /\bocrelizumab\b/i, /\bnatalizumab\b/i, /\bfingolimod\b/i, /\bdimetilfumarato\b/i, /\bofatumumab\b/i
+      ]
+    },
+    {
+      label: 'Malattie cerebrovascolari',
+      patterns: [
+        /\bictus\b/i, /\bstroke\b/i, /\btia\b/i, /\battacco ischemico transitorio\b/i,
+        /\bischemia cerebrale\b/i, /\bvasculopatia cerebrale\b/i, /\bencefalopatia vascolare\b/i,
+        /\bemorraggia cerebrale\b/i, /\bemorragia cerebrale\b/i, /\bpregresso ictus\b/i, /\bisquemia\b/i
+      ]
+    },
+    {
+      label: 'Neuropatie periferiche / Neuromuscolari',
+      patterns: [
+        /\bpolineuropatia\b/i, /\bneuropatia\b/i, /\bpnp\b/i, /\bcidp\b/i, /\bguillain[\s-]*barr/i,
+        /\bmiastenia\b/i, /\bmyasthenia\b/i, /\bmg\b/i, /\bmiopatia\b/i, /\bdistrofia\b/i,
+        /\bradicolopatia\b/i, /\btunnel carpale\b/i
+      ]
+    },
+    {
+      label: 'Altri disturbi del movimento',
+      patterns: [
+        /\btremore essenziale\b/i, /\bdistonia\b/i, /\bcorea\b/i, /\bhuntington\b/i, /\batassia\b/i,
+        /\bsindrome delle gambe senza riposo\b/i, /\brls\b/i
+      ]
+    }
+  ];
+
+  const COMORBIDITY_RULES = {
+    ipertensione: {
+      direct: [
+        /\bipertensione\b/i, /\biperteso\b/i, /\bipertesa\b/i, /\bipertensiv[oa]\b/i,
+        /\bipa\b/i, /\bi\.?\s*p\.?\s*a\.?\b/i, /\bpressione alta\b/i
+      ],
+      proxies: [
+        /\bramipril\b/i, /\benalapril\b/i, /\bperindopril\b/i, /\blisinopril\b/i, /\bzofenopril\b/i,
+        /\bvalsartan\b/i, /\blosartan\b/i, /\bolmesartan\b/i, /\bcandesartan\b/i, /\btelmisartan\b/i, /\birbesartan\b/i,
+        /\bamlodipina\b/i, /\blercanidipina\b/i, /\bnifedipina\b/i,
+        /\bbisoprololo\b/i, /\bnebivololo\b/i, /\batenololo\b/i, /\bmetoprololo\b/i,
+        /\bidroclorotiazide\b/i, /\bdoxazosina\b/i, /\btriatec\b/i, /\bcardicor\b/i, /\bcongescor\b/i, /\bnorvasc\b/i
+      ]
+    },
+    dislipidemia: {
+      direct: [
+        /\bdislipidemia\b/i, /\bdislipidemico\b/i, /\bdislipidemica\b/i,
+        /\bipercolesterolemia\b/i, /\bipertrigliceridemia\b/i, /\bcolesterolo alto\b/i
+      ],
+      proxies: [
+        /\batorvastatina\b/i, /\brosuvastatina\b/i, /\bsimvastatina\b/i, /\bpravastatina\b/i, /\bfluvastatina\b/i,
+        /\bezetimibe\b/i, /\btorvast\b/i, /\bcrestor\b/i, /\btotalip\b/i, /\batozet\b/i, /\bfenofibrato\b/i, /\bstatina\b/i
+      ]
+    },
+    diabete: {
+      direct: [
+        /\bdiabete\b/i, /\bdiabetico\b/i, /\bdiabetica\b/i, /\bdm2\b/i, /\bdm1\b/i, /\bdm\b/i, /\bdiabete mellito\b/i
+      ],
+      proxies: [
+        /\bmetformina\b/i, /\bglucophage\b/i, /\binsulina\b/i, /\blantus\b/i, /\btoujeo\b/i,
+        /\bempagliflozin\b/i, /\bdapagliflozin\b/i, /\bjardiance\b/i, /\bforxiga\b/i,
+        /\bsemaglutide\b/i, /\bdulaglutide\b/i, /\bliraglutide\b/i, /\bozempic\b/i, /\btrulicity\b/i,
+        /\bsitagliptin\b/i, /\bgliclazide\b/i
+      ]
+    },
+    obesita: {
+      direct: [
+        /\bobesit[aà]\b/i, /\bobeso\b/i, /\bobesa\b/i, /\bsovrappeso marcato\b/i
+      ],
+      proxies: []
+    }
+  };
+
+  function normalizeText(str) {
+    return String(str || '')
+      .replace(/[\u2018\u2019]/g, "'")
+      .replace(/[\u201C\u201D]/g, '"')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function levenshtein(a, b) {
+    const m = a.length;
+    const n = b.length;
+    if (m === 0) return n;
+    if (n === 0) return m;
+    const dp = new Array(n + 1);
+    for (let j = 0; j <= n; j++) dp[j] = j;
+    for (let i = 1; i <= m; i++) {
+      let prev = dp[0];
+      dp[0] = i;
+      for (let j = 1; j <= n; j++) {
+        const tmp = dp[j];
+        if (a[i - 1] === b[j - 1]) {
+          dp[j] = prev;
+        } else {
+          dp[j] = 1 + Math.min(prev, dp[j], dp[j - 1]);
+        }
+        prev = tmp;
+      }
+    }
+    return dp[n];
+  }
+
+  /**
+   * Estrae l'età da data di nascita PRIMA di rimuovere la data di nascita dal testo.
+   */
+  function extractAgeAndSex(rawText) {
+    let eta = null;
+    let sesso = '';
+
+    // Età esplicita: "68 anni", "anni 68", "età: 68", "pz di 68 aa"
+    const agePatterns = [
+      /\b(?:et[aà]\s*[:=]?\s*|di\s+)(\d{2,3})\s*(?:anni|aa)\b/i,
+      /\b(\d{2,3})\s*(?:anni|aa)\b/i,
+      /\b(?:anni|et[aà])\s*[:=]?\s*(\d{2,3})\b/i
+    ];
+    for (const rx of agePatterns) {
+      const m = rawText.match(rx);
+      if (m) {
+        const val = parseInt(m[1], 10);
+        if (val >= 18 && val <= 110) {
+          eta = val;
+          break;
+        }
+      }
+    }
+
+    // Fallback da Data di Nascita ("nato il 14/05/1958", "DOB: 1958-05-14")
+    if (eta === null) {
+      const dobMatch = rawText.match(
+        /\b(?:nat[oa]\s*(?:il)?|d\.?\s*n\.?|data di nascita|dob)\s*[:=]?\s*(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})\b/i
+      );
+      const dobIso = rawText.match(
+        /\b(?:nat[oa]\s*(?:il)?|d\.?\s*n\.?|data di nascita|dob)\s*[:=]?\s*(\d{4})[\/.\-](\d{1,2})[\/.\-](\d{1,2})\b/i
+      );
+      const now = new Date();
+      if (dobMatch) {
+        const day = parseInt(dobMatch[1], 10);
+        const month = parseInt(dobMatch[2], 10);
+        const year = parseInt(dobMatch[3], 10);
+        if (year >= 1915 && year <= now.getFullYear() - 18) {
+          let calc = now.getFullYear() - year;
+          if (now.getMonth() + 1 < month || (now.getMonth() + 1 === month && now.getDate() < day)) {
+            calc -= 1;
+          }
+          if (calc >= 18 && calc <= 110) eta = calc;
+        }
+      } else if (dobIso) {
+        const year = parseInt(dobIso[1], 10);
+        const month = parseInt(dobIso[2], 10);
+        const day = parseInt(dobIso[3], 10);
+        if (year >= 1915 && year <= now.getFullYear() - 18) {
+          let calc = now.getFullYear() - year;
+          if (now.getMonth() + 1 < month || (now.getMonth() + 1 === month && now.getDate() < day)) {
+            calc -= 1;
+          }
+          if (calc >= 18 && calc <= 110) eta = calc;
+        }
+      }
+    }
+
+    // Sesso
+    if (
+      /\b(?:sesso\s*[:=]?\s*(?:f|femmina|femminile|donna)|paziente\s+di\s+sesso\s+femminile|sig\.?\s*ra|signora|affetta\s+da|ipertesa|diabetica|nata\s+il)\b/i.test(
+        rawText
+      ) ||
+      /(?:,\s*|\(\s*)F(?:\s*\)|[.,;:\s]|$)/.test(rawText)
+    ) {
+      sesso = 'Femmina';
+    } else if (
+      /\b(?:sesso\s*[:=]?\s*(?:m|maschio|maschile|uomo)|paziente\s+di\s+sesso\s+maschile|sig\.?\s*(?!ra)|signor|affetto\s+da|iperteso|diabetico|nato\s+il)\b/i.test(
+        rawText
+      ) ||
+      /(?:,\s*|\(\s*)M(?:\s*\)|[.,;:\s]|$)/.test(rawText)
+    ) {
+      sesso = 'Maschio';
+    }
+
+    return { eta, sesso };
+  }
+
+  /**
+   * Rimuove dati identificativi italiani direttamente in memoria locale.
+   */
+  function deidentifyText(rawText) {
+    let text = String(rawText || '');
+    let piiStrippedCount = 0;
+
+    const stripAndCount = (regex, replacement) => {
+      text = text.replace(regex, function () {
+        piiStrippedCount += 1;
+        return replacement;
+      });
+    };
+
+    // Codice Fiscale italiano (16 caratteri)
+    stripAndCount(/\b[A-Z]{6}\d{2}[A-Z]\d{2}[A-Z]\d{3}[A-Z]\b/gi, '[CF_RIMOSSO]');
+
+    // Email
+    stripAndCount(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, '[EMAIL_RIMOSSA]');
+
+    // Telefono italiano / cellulare
+    stripAndCount(/(?:\+39\s*)?(?:0\d{1,3}[\s.-]?\d{5,8}|3\d{2}[\s.-]?\d{6,7})\b/g, '[TEL_RIMOSSO]');
+
+    // Intestazioni nominali: "Paziente: Mario Rossi", "Sig. Mario Rossi", "Sig.ra Bianchi Anna", "Nome e Cognome: ..."
+    stripAndCount(
+      /\b(?:[Pp]aziente|[Nn]ome\s*(?:e\s*[Cc]ognome)?|[Cc]ognome|[Ss]ig\.?\s*[Rr]a|[Ss]ig\.?|[Ss]ignor[ae]?)\s*[:.]?\s*[A-ZÀ-Ý][A-ZÀ-Ýa-zà-ý']+(?:\s+[A-ZÀ-Ý][A-ZÀ-Ýa-zà-ý']+){0,2}/g,
+      '[PAZIENTE_ANONIMO]'
+    );
+
+    // Date di nascita esplicite
+    stripAndCount(
+      /\b(?:nat[oa]\s*(?:il)?|d\.?\s*n\.?|data di nascita|dob)\s*[:=]?\s*(?:\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4}|\d{4}[\/.\-]\d{1,2}[\/.\-]\d{1,2})\b/gi,
+      '[DOB_RIMOSSA]'
+    );
+
+    return { cleanText: text, piiStrippedCount };
+  }
+
+  /**
+   * Suddivide il testo in clausole per scoping NegEx.
+   */
+  function splitClauses(text) {
+    return text
+      .split(/(?<=[.;!\n])|(?:\s*[,]\s*|\s+(?:ma|mentre|tuttavia|e\s+nega|inoltre)\s+)/i)
+      .map((c) => c.trim())
+      .filter(Boolean);
+  }
+
+  /**
+   * Verifica se un match all'interno di una clausola è negato o riferito ad anamnesi familiare.
+   */
+  function isNegatedOrFamily(clause, matchIndex, matchLength) {
+    const low = clause.toLowerCase();
+    for (const fam of FAMILY_HISTORY_TRIGGERS) {
+      if (low.includes(fam)) return 'family';
+    }
+
+    const before = low.slice(Math.max(0, matchIndex - 50), matchIndex);
+    const after = low.slice(matchIndex + matchLength, Math.min(low.length, matchIndex + matchLength + 30));
+
+    for (const trig of PRE_NEGATION_TRIGGERS) {
+      if (before.includes(trig)) return 'negated';
+    }
+    for (const trig of POST_NEGATION_TRIGGERS) {
+      if (after.includes(trig)) return 'negated';
+    }
+    return false;
+  }
+
+  /**
+   * Estrae le 4 comorbidità SATURN con gestione NegEx-IT + BMI>=30.
+   */
+  function extractComorbidities(cleanText) {
+    const clauses = splitClauses(cleanText);
+    const result = {
+      ipertensione: false,
+      dislipidemia: false,
+      diabete: false,
+      obesita: false,
+      evidence: [],
+      negatedOrFamilyNotes: []
+    };
+
+    // Controllo BMI numerico per obesità (BMI >= 30)
+    const bmiMatch = cleanText.match(/\bbmi\s*[:=]?\s*(\d{2}(?:[.,]\d)?)\b/i);
+    if (bmiMatch) {
+      const bmiVal = parseFloat(bmiMatch[1].replace(',', '.'));
+      if (!Number.isNaN(bmiVal) && bmiVal >= 30) {
+        result.obesita = true;
+        result.evidence.push(`Obesità (BMI ${bmiVal})`);
+      }
+    }
+
+    for (const [key, rules] of Object.entries(COMORBIDITY_RULES)) {
+      const allPatterns = [...rules.direct, ...rules.proxies];
+      for (const clause of clauses) {
+        let matchedActive = false;
+        for (const rx of allPatterns) {
+          const m = clause.match(rx);
+          if (!m) continue;
+          const status = isNegatedOrFamily(clause, m.index, m[0].length);
+          if (status === 'negated') {
+            result.negatedOrFamilyNotes.push(`${key} negata ("${m[0]}")`);
+          } else if (status === 'family') {
+            result.negatedOrFamilyNotes.push(`${key} in anamnesi familiare ("${m[0]}")`);
+          } else {
+            result[key] = true;
+            result.evidence.push(`${key}: "${m[0]}"`);
+            matchedActive = true;
+            break;
+          }
+        }
+        if (matchedActive) break;
+      }
+    }
+
+    return result;
+  }
+
+  /**
+   * Estrae la macro-categoria neurologica prioritizzando il motivo della visita rispetto all'anamnesi.
+   */
+  function extractNeurologicalCategory(cleanText) {
+    const clauses = splitClauses(cleanText);
+    const scores = new Map();
+
+    for (const cat of NEURO_CATEGORIES) {
+      scores.set(cat.label, 0);
+    }
+
+    clauses.forEach((clause, idx) => {
+      const low = clause.toLowerCase();
+      // Salta clausole chiaramente familiari o negate
+      const isFam = FAMILY_HISTORY_TRIGGERS.some((f) => low.includes(f));
+      if (isFam) return;
+
+      for (const cat of NEURO_CATEGORIES) {
+        for (const rx of cat.patterns) {
+          const m = clause.match(rx);
+          if (!m) continue;
+          const neg = isNegatedOrFamily(clause, m.index, m[0].length);
+          if (neg) continue;
+          // Peso maggiore alle prime clausole (motivo della visita / diagnosi principale)
+          const weight = idx <= 2 ? 3 : 1.5;
+          scores.set(cat.label, scores.get(cat.label) + weight);
+        }
+      }
+    });
+
+    let bestLabel = '';
+    let bestScore = 0;
+    const matchedCategories = [];
+    for (const [label, sc] of scores.entries()) {
+      if (sc > 0) matchedCategories.push(label);
+      if (sc > bestScore) {
+        bestScore = sc;
+        bestLabel = label;
+      }
+    }
+
+    return {
+      category: bestLabel || 'Altro / Non specificata',
+      multipleFound: matchedCategories.length > 1,
+      matchedCategories
+    };
+  }
+
+  /**
+   * Estrae il farmaco per l'insonnia tramite dizionario AIFA/ATC + fuzzy matching Levenshtein.
+   */
+  function extractSleepMedication(cleanText) {
+    const clauses = splitClauses(cleanText);
+    const matches = [];
+    const seenMolecules = new Set();
+
+    // 1. Ricerca esatta per parola intera nelle clausole non negate
+    for (const clause of clauses) {
+      for (const entry of DRUG_DICTIONARY) {
+        const escaped = entry.term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const rx = new RegExp(`\\b${escaped}\\b`, 'i');
+        const m = clause.match(rx);
+        if (!m) continue;
+        const neg = isNegatedOrFamily(clause, m.index, m[0].length);
+        if (neg) continue;
+        if (!seenMolecules.has(entry.molecule)) {
+          seenMolecules.add(entry.molecule);
+          matches.push({
+            ...entry,
+            matchedText: m[0],
+            matchType: 'exact',
+            clause
+          });
+        }
+      }
+    }
+
+    // 2. Fallback Fuzzy Matching (Levenshtein) su token >= 6 caratteri se nessun match esatto
+    if (matches.length === 0) {
+      const stopWords = new Set([
+        'terapia', 'paziente', 'insonnia', 'disturbo', 'notturno', 'sonno', 'compresse',
+        'gocce', 'mattino', 'sera', 'giorno', 'settimana', 'cronica', 'cronico',
+        'neurologica', 'neurologico', 'ambulatorio', 'controllo', 'anamnesi', 'diabete',
+        'ipertensione', 'dislipidemia', 'obesita', 'cefalea', 'emicrania', 'epilessia',
+        'parkinson', 'sclerosi', 'multipla', 'assume', 'assunzione', 'riferisce'
+      ]);
+
+      for (const clause of clauses) {
+        const tokens = clause.toLowerCase().match(/[a-zà-ý]{6,}/g) || [];
+        for (const tok of tokens) {
+          if (stopWords.has(tok)) continue;
+          let bestEntry = null;
+          let bestDist = Infinity;
+          const maxDist = tok.length >= 9 ? 2 : 1;
+
+          for (const entry of DRUG_DICTIONARY) {
+            if (entry.exactOnly || entry.term.length < 6) continue;
+            if (Math.abs(entry.term.length - tok.length) > maxDist) continue;
+            const d = levenshtein(tok, entry.term);
+            if (d <= maxDist && d < bestDist) {
+              bestDist = d;
+              bestEntry = entry;
+            }
+          }
+
+          if (bestEntry) {
+            const idx = clause.toLowerCase().indexOf(tok);
+            if (!isNegatedOrFamily(clause, idx, tok.length)) {
+              if (!seenMolecules.has(bestEntry.molecule)) {
+                seenMolecules.add(bestEntry.molecule);
+                matches.push({
+                  ...bestEntry,
+                  matchedText: tok,
+                  matchType: `fuzzy (dist=${bestDist})`,
+                  clause
+                });
+              }
+            }
+          }
+        }
+      }
+    }
+
+    if (matches.length === 0) {
+      return {
+        classe_farmaco: '',
+        molecola: '',
+        matchType: 'none',
+        ambiguous: true,
+        clause: ''
+      };
+    }
+
+    // Priorità a farmaci non ambigui rispetto ad antiepilettici/analgesici a doppia indicazione
+    matches.sort((a, b) => Number(Boolean(a.ambiguous)) - Number(Boolean(b.ambiguous)));
+    const primary = matches[0];
+    return {
+      classe_farmaco: primary.cls,
+      molecola: matches.map((m) => m.molecule).join(' + '),
+      matchType: primary.matchType,
+      ambiguous: Boolean(primary.ambiguous) || matches.length > 1,
+      clause: primary.clause
+    };
+  }
+
+  /**
+   * Estrae la durata della terapia in mesi, privilegiando la clausola del farmaco per l'insonnia.
+   */
+  function extractDurationMonths(cleanText, drugClause) {
+    const currentYear = new Date().getFullYear();
+
+    const parseFromSegment = (seg) => {
+      if (!seg) return null;
+
+      // "da circa 18 mesi", "da 6 mesi", "per 3 mesi"
+      const mMonths = seg.match(/\b(?:da|per)\s+(?:circa\s+)?(\d{1,3})\s*mes[ei]\b/i);
+      if (mMonths) {
+        return { months: parseInt(mMonths[1], 10), exact: true, raw: mMonths[0] };
+      }
+
+      // "da 2 anni", "da circa 5 anni"
+      const mYears = seg.match(/\b(?:da|per)\s+(?:circa\s+)?(\d{1,2})\s*ann[io]\b/i);
+      if (mYears) {
+        return { months: parseInt(mYears[1], 10) * 12, exact: true, raw: mYears[0] };
+      }
+
+      // "da 3 settimane"
+      const mWeeks = seg.match(/\b(?:da|per)\s+(?:circa\s+)?(\d{1,2})\s*settiman[ea]\b/i);
+      if (mWeeks) {
+        const w = parseInt(mWeeks[1], 10);
+        return { months: Math.max(1, Math.round(w / 4)), exact: true, raw: mWeeks[0] };
+      }
+
+      // "dal 2022"
+      const mSinceYear = seg.match(/\bdal\s+(20\d{2}|19\d{2})\b/i);
+      if (mSinceYear) {
+        const yr = parseInt(mSinceYear[1], 10);
+        if (yr <= currentYear) {
+          return { months: Math.max(1, (currentYear - yr) * 12), exact: true, raw: mSinceYear[0] };
+        }
+      }
+
+      // Espressioni vaghe ("da anni", "da lungo tempo", "cronica", "da molto tempo")
+      const mVague = seg.match(/\b(?:da\s+(?:diversi\s+|molti\s+|alcuni\s+)?anni|da\s+(?:lungo\s+)?tempo|cronic[oa]|inveterat[oa])\b/i);
+      if (mVague) {
+        return { months: null, exact: false, vague: true, raw: mVague[0] };
+      }
+
+      return null;
+    };
+
+    // 1. Prima cerca nella clausola del farmaco per il sonno (o in clausole con parole chiave sonno)
+    const fromDrug = parseFromSegment(drugClause);
+    if (fromDrug) return fromDrug;
+
+    const clauses = splitClauses(cleanText);
+    for (const c of clauses) {
+      if (/\b(?:insonn|sonno|ipnotic|dor|sleep|notturn)/i.test(c)) {
+        const res = parseFromSegment(c);
+        if (res) return res;
+      }
+    }
+
+    // 2. Fallback su espressioni esplicite (escluse diagnosi neurologiche se c'è solo una durata)
+    const nonNeuroClauses = clauses.filter(
+      (c) => !/\b(?:diagnosi|esordio|malattia di|affett[oa] da)\b/i.test(c)
+    );
+    for (const c of nonNeuroClauses) {
+      const res = parseFromSegment(c);
+      if (res) return res;
+    }
+
+    return { months: null, exact: false, vague: false, raw: '' };
+  }
+
+  /**
+   * Pipeline completa di estrazione locale per SATURN.
+   */
+  function analyzeVisitNote(rawText) {
+    const normalized = normalizeText(rawText);
+    if (!normalized) {
+      return {
+        cleanText: '',
+        piiStrippedCount: 0,
+        eta: null,
+        sesso: '',
+        categoria_neurologica: '',
+        comorb_ipertensione: false,
+        comorb_dislipidemia: false,
+        comorb_diabete: false,
+        comorb_obesita: false,
+        classe_farmaco: '',
+        molecola: '',
+        durata_mesi: null,
+        warnings: ['Inserire o incollare il testo della visita per avviare l’estrazione.'],
+        diagnostics: {}
+      };
+    }
+
+    const { eta, sesso } = extractAgeAndSex(normalized);
+    const { cleanText, piiStrippedCount } = deidentifyText(normalized);
+    const comorb = extractComorbidities(cleanText);
+    const neuro = extractNeurologicalCategory(cleanText);
+    const med = extractSleepMedication(cleanText);
+    const dur = extractDurationMonths(cleanText, med.clause);
+
+    const warnings = [];
+    if (eta === null) warnings.push('Età non rilevata');
+    if (!sesso) warnings.push('Sesso non rilevato');
+    if (neuro.category === 'Altro / Non specificata') warnings.push('Categoria neurologica da verificare');
+    if (neuro.multipleFound) warnings.push('Più patologie neurologiche rilevate: confermare la principale');
+    if (!med.classe_farmaco) warnings.push('Farmaco per insonnia non rilevato');
+    else if (med.ambiguous) warnings.push('Farmaco con possibile doppia indicazione o politerapia: verificare');
+    if (dur.months === null) {
+      warnings.push(
+        dur.vague
+          ? `Durata espressa in forma vaga ("${dur.raw}"): quantificare in mesi`
+          : 'Durata della terapia (mesi) non rilevata'
+      );
+    }
+
+    return {
+      cleanText,
+      piiStrippedCount,
+      eta,
+      sesso,
+      categoria_neurologica: neuro.category,
+      comorb_ipertensione: comorb.ipertensione,
+      comorb_dislipidemia: comorb.dislipidemia,
+      comorb_diabete: comorb.diabete,
+      comorb_obesita: comorb.obesita,
+      classe_farmaco: med.classe_farmaco,
+      molecola: med.molecola,
+      durata_mesi: dur.months,
+      warnings,
+      diagnostics: {
+        drugMatchType: med.matchType,
+        comorbEvidence: comorb.evidence,
+        negatedOrFamilyNotes: comorb.negatedOrFamilyNotes,
+        durationRaw: dur.raw,
+        matchedNeuroCategories: neuro.matchedCategories
+      }
+    };
+  }
+
+  return {
+    SATURN_DRUG_CLASSES,
+    DRUG_DICTIONARY,
+    deidentifyText,
+    analyzeVisitNote
+  };
+});
