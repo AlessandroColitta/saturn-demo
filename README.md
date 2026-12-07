@@ -1,21 +1,35 @@
-# Studio SATURN – Demo Raccolta Clinica Locale &amp; QR Paziente
+# Studio SATURN (v2.0) — Applicazione Clinica Anonima
 
-Prototipo funzionante (*Soluzione 1*) per la raccolta **100% anonima e trasversale** dello studio **SATURN** (*Studio sul trATtamento dell’insonnia negli ambUlatoRi di Neurologia*, Commissione SINsonnia), con integrazione della versione italiana dell’**IDSIQ**.
+Applicazione web statica per la raccolta trasversale e anonima dei dati clinici e dei questionari paziente (**ISI, VAS, IDSIQ**) nello studio multicentrico **SATURN** (*Commissione SINsonnia*), progettata secondo il principio di anonimato effettivo (**Considerando 26 GDPR**).
 
-## Architettura
-1. **Frontend statico (`index.html`, `app.js`, `nlp-engine.js`, `qrcode.js`, `styles.css`):** ospitabile su **GitHub Pages** (o eseguibile localmente). Il testo del referto resta esclusivamente nella RAM del browser: viene de-identificato localmente (rimozione di CF, date di nascita, email, telefoni e intestazioni nominali) ed estratto in `< 50 ms` tramite dizionario farmacologico **AIFA/ATC**, **NegEx-IT** e parser temporale.
-2. **Backend Google Workspace UniPi (`Code.gs`):**
-   - `setupSaturnBackend()` crea automaticamente in 1 clic lo Spreadsheet `SATURN_Database_Demo` (`Dati_Clinici`) e il Google Form Paziente completo (consenso anonimo, Codice Studio precompilato, **ISI** 7 item, **VAS 0–100**, **IDSIQ** 14 item), ricavando l’URL base di pre-compilazione `FORM_PREFILL_BASE`.
-   - `doPost(e)` riceve la sola riga clinica anonima (associata al token casuale `SAT-XXXXX`) e la salva su `Dati_Clinici`.
-3. **Matching deterministico senza email né codici da digitare:** al salvataggio viene mostrato un QR-code dinamico che apre il Google Form Paziente con `SAT-XXXXX` già precompilato.
+## Architettura (3 Viste)
 
-## Setup rapido su Google Apps Script (Account `@unipi.it`)
-1. Apri [https://script.google.com](https://script.google.com) con il tuo account `@unipi.it` → **Nuovo progetto**.
-2. Incolla il contenuto di [`Code.gs`](./Code.gs) e salva.
-3. Esegui la funzione `setupSaturnBackend` e autorizza i permessi richiesti.
-4. Copia `FORM_PREFILL_BASE` dal **Log esecuzione**.
-5. Clicca **Esegui il deployment → Nuovo deployment → App web** (`Esegui come: Me`, `Chi ha accesso: Chiunque`) e copia `WEB_APP_URL`.
-6. Apri la demo, clicca **Configura URL UniPi** e incolla `WEB_APP_URL` e `FORM_PREFILL_BASE` (oppure inseriscili in `DEFAULT_CONFIG` in `app.js` prima di pubblicare su GitHub Pages).
+1. **Vista 0 — Selezione Centro**: elenco dei centri registrati sul backend Google Sheets (`Centri`) con possibilità di aggiungere un nuovo centro; la scelta viene memorizzata localmente nel browser (`Cambia centro` sempre disponibile nell'header).
+2. **Vista 1 — Dashboard Codici del Centro**:
+   - Generazione rapida di uno o più codici casuali `SAT-XXXXX` (`crypto.getRandomValues`) salvati su `Registro_Codici` e in cache locale anti-perdita dati.
+   - Monitoraggio in tempo reale dello stato di completamento (**Questionario paziente** vs **Scheda clinica**) tramite `doGet` con esposizione ristretta ai soli metadati (`study_id`, `created_at`, `has_clinical`, `has_questionnaire`), senza mai restituire dati clinici o risposte del modulo.
+   - Campo **Note locali** (solo `localStorage`, mai trasmesso): protetto da filtro PII client-side, rimosso automaticamente al completamento di entrambi (scheda clinica + questionario) e azzerabile con il pulsante manuale **Svuota note**.
+   - Apertura immediata del **QR-code precompilato** (generato offline in SVG) o della **Scheda visita** in qualsiasi ordine.
+3. **Vista 2 — Scheda Clinica & NLP Locale**:
+   - Elaborazione 100% locale nella RAM del browser (`nlp-engine.js`): de-identificazione italiana, dizionario AIFA/ATC + fuzzy matching Levenshtein, NegEx-IT e anamnesi familiare.
+   - **12 comorbidità strutturate** in 2 gruppi (*Fattori cardio-metabolici* [4] e *Patologie cardio-cerebrovascolari* [8] + campo breve *Altra* de-identificato localmente).
+   - Banner dedicato di **revisione clinica obbligatoria** ogniqualvolta una o più comorbidità vengono precompilate tramite proxy farmacologico (inclusi DOAC/AVK per Aritmie).
 
-## Licenze
-- `qrcode.js`: `qrcode-generator` (MIT License, Copyright © 2009 Kazuhiko Arase).
+## Aggiornamento Backend Apps Script (da v1 a v2 senza cambiare `WEB_APP_URL`)
+
+1. Aprire il progetto Apps Script esistente su [script.google.com](https://script.google.com) con l'account istituzionale `@unipi.it`.
+2. Sostituire il contenuto di `Code.gs` con quello presente in questo repository e salvare (`Ctrl+S`).
+3. Selezionare la funzione **`migrateSaturnBackend`** nel menu in alto e cliccare **Esegui**:
+   - aggiunge in coda le 9 nuove colonne comorbidità a `Dati_Clinici` senza toccare le righe esistenti;
+   - crea i fogli `Centri` (pre-popolato con `AOU Pisana – Neurologia`) e `Registro_Codici` importando eventuali codici preesistenti;
+   - applica `setRequireLogin(false)` e `setLimitOneResponsePerUser(false)` sul Google Form esistente senza ricrearlo.
+4. Cliccare **Esegui il deployment → Gestisci deployment → Modifica (icona matita)**:
+   - impostare **Versione: Nuova versione**;
+   - cliccare **Esegui il deployment** (mantiene invariato `WEB_APP_URL`).
+
+## Struttura del Repository
+
+- `index.html`, `styles.css`, `app.js`: interfaccia clinica minimalista a 3 viste (zero dipendenze esterne, zero build).
+- `nlp-engine.js`: motore NLP deterministico client-side e controllo PII per note locali.
+- `qrcode.js`: libreria `qrcode-generator` (MIT) per generazione QR SVG 100% offline.
+- `Code.gs`: backend Google Apps Script con `setupSaturnBackend()` e `migrateSaturnBackend()`.

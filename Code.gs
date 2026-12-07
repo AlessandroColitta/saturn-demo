@@ -1,21 +1,26 @@
 /**
- * Studio SATURN - Backend Google Apps Script & Generatore Automatico Form/Sheet
+ * Studio SATURN (v2.0) - Backend Google Apps Script & Migrazione Non Distruttiva
  *
- * ISTRUZIONI RAPIDE:
- * 1. Apri https://script.google.com con l'account istituzionale (@unipi.it) -> Nuovo progetto.
- * 2. Incolla questo file in Code.gs e salva.
- * 3. Seleziona la funzione `setupSaturnBackend` in alto e clicca "Esegui".
- *    (Autorizza i permessi richiesti per Google Sheets e Google Forms).
- * 4. Apri "Log esecuzione" e copia:
- *      - FORM_PREFILL_BASE
- * 5. Clicca "Esegui il deployment -> Nuovo deployment -> App web":
- *      - Esegui come: Me
- *      - Chi ha accesso: Chiunque
- *    Copia l'URL della Web App (WEB_APP_URL) e incolla entrambi gli URL nelle
- *    Impostazioni della pagina demo SATURN (o in app.js).
+ * AGGIORNAMENTO DA v1 A v2 SENZA CAMBIARE WEB_APP_URL:
+ * 1. Apri il progetto Apps Script esistente su https://script.google.com (@unipi.it).
+ * 2. Sostituisci il contenuto di Code.gs con questo file e salva (Ctrl+S).
+ * 3. Seleziona `migrateSaturnBackend` in alto e clicca "Esegui" (non distrugge dati ne' Form).
+ * 4. Clicca "Esegui il deployment -> Gestisci deployment -> icona matita (Modifica)":
+ *      - Versione: Nuova versione
+ *      - Clicca "Esegui il deployment" (mantiene lo stesso identico WEB_APP_URL).
+ *
+ * NUOVA INSTALLAZIONE DA ZERO:
+ * - Esegui `setupSaturnBackend()`, poi "Esegui il deployment -> Nuovo deployment -> App web"
+ *   (Esegui come: Me; Chi ha accesso: Chiunque).
  */
 
+const SHEET_CLINICAL = 'Dati_Clinici';
+const SHEET_CENTERS = 'Centri';
+const SHEET_REGISTRY = 'Registro_Codici';
+const DEFAULT_CENTER = 'AOU Pisana – Neurologia';
+
 const CLINIC_HEADERS = [
+  // Colonne 1-14 (v1, ordine invariato per piena retrocompatibilita')
   'Timestamp_UTC',
   'Study_ID',
   'Centro_Anonimo',
@@ -29,34 +34,52 @@ const CLINIC_HEADERS = [
   'Classe_Farmaco',
   'Molecola',
   'Durata_Mesi',
-  'Modalita_Inserimento'
+  'Modalita_Inserimento',
+  // Colonne 15-23 (v2, aggiunte in coda)
+  'Comorb_Ictus_Ischemico',
+  'Comorb_Ictus_Emorragico',
+  'Comorb_TIA',
+  'Comorb_Cardiopatia_Ischemica',
+  'Comorb_Insufficienza_Cardiaca',
+  'Comorb_Valvulopatia',
+  'Comorb_Aritmie',
+  'Comorb_Vasculopatia_Periferica',
+  'Comorb_Altra'
 ];
 
+const CENTERS_HEADERS = ['Centro_Nome', 'Creato_UTC'];
+const REGISTRY_HEADERS = ['Study_ID', 'Centro_Nome', 'Creato_UTC'];
+
 /**
- * Crea automaticamente Google Sheet + Google Form (ISI, VAS, IDSIQ)
- * collegati tra loro e salva gli ID in ScriptProperties.
+ * Nuova installazione da zero: crea Google Sheet (Dati_Clinici, Centri, Registro_Codici)
+ * e Google Form anonimo (ISI, VAS, IDSIQ), salvando gli ID in ScriptProperties.
  */
 function setupSaturnBackend() {
   const props = PropertiesService.getScriptProperties();
 
-  // 1. Crea lo Spreadsheet di destinazione
+  // 1. Crea Spreadsheet e fogli strutturati
   const ss = SpreadsheetApp.create('SATURN_Database_Demo');
-  const sheet = ss.getSheets()[0];
-  sheet.setName('Dati_Clinici');
-  sheet.appendRow(CLINIC_HEADERS);
-  sheet.setFrozenRows(1);
-  sheet.getRange(1, 1, 1, CLINIC_HEADERS.length).setFontWeight('bold');
+  const clinicSheet = ss.getSheets()[0];
+  clinicSheet.setName(SHEET_CLINICAL);
+  clinicSheet.appendRow(CLINIC_HEADERS);
+  clinicSheet.setFrozenRows(1);
+  clinicSheet.getRange(1, 1, 1, CLINIC_HEADERS.length).setFontWeight('bold');
+
+  _ensureSheet(ss, SHEET_CENTERS, CENTERS_HEADERS);
+  _ensureSheet(ss, SHEET_REGISTRY, REGISTRY_HEADERS);
+  _ensureCenter(ss, DEFAULT_CENTER);
 
   // 2. Crea il Google Form Paziente e collegalo allo stesso Spreadsheet
   const form = FormApp.create('Studio SATURN – Questionari Paziente (Demo)');
   form.setTitle('Studio SATURN – Questionari Paziente');
   form.setDescription(
     'Studio osservazionale multicentrico sul trattamento dell’insonnia negli ambulatori di Neurologia (Commissione SINsonnia).\n\n' +
-    'INFORMATIVA ANONIMA (Considerando 26 GDPR): i dati sono raccolti in forma interamente anonima mediante codice casuale monouso, senza nome, cognome, codice fiscale, data di nascita, numero di telefono o indirizzo email. I risultati saranno analizzati esclusivamente in forma aggregata.'
+      'INFORMATIVA ANONIMA (Considerando 26 GDPR): i dati sono raccolti in forma interamente anonima mediante codice casuale monouso, senza nome, cognome, codice fiscale, data di nascita, numero di telefono o indirizzo email. I risultati saranno analizzati esclusivamente in forma aggregata.'
   );
   form.setCollectEmail(false);
   form.setAllowResponseEdits(false);
   form.setShowLinkToRespondAgain(false);
+  _tryOpenFormPublicAccess(form);
   form.setConfirmationMessage(
     'Grazie! Le sue risposte anonime sono state registrate correttamente per lo Studio SATURN.'
   );
@@ -79,8 +102,9 @@ function setupSaturnBackend() {
     .setChoiceValues(['Sì, acconsento'])
     .setRequired(true);
 
-  // 5. Sezione ISI (Insomnia Severity Index - Sinossi SATURN p. 6)
-  form.addPageBreakItem()
+  // 5. Sezione ISI (Insomnia Severity Index)
+  form
+    .addPageBreakItem()
     .setTitle('Insomnia Severity Index (ISI)')
     .setHelpText('Valuti la gravità attuale (nell’ultimo mese) dei suoi problemi d’insonnia.');
 
@@ -130,8 +154,9 @@ function setupSaturnBackend() {
     item.setTitle(label).setChoiceValues(isiImpactChoices).setRequired(true);
   });
 
-  // 6. Sezione VAS Qualità della Vita (0-100)
-  form.addPageBreakItem()
+  // 6. Sezione VAS Qualita' della Vita (0-100)
+  form
+    .addPageBreakItem()
     .setTitle('Scala Visuo-Analogica (VAS) per la Qualità della Vita')
     .setHelpText('Indichi un numero intero da 0 a 100 relativo alla qualità di vita percepita al momento della valutazione.');
 
@@ -147,7 +172,8 @@ function setupSaturnBackend() {
     .setRequired(true);
 
   // 7. Sezione IDSIQ - Versione Italiana (14 item, scala 0-10)
-  form.addPageBreakItem()
+  form
+    .addPageBreakItem()
     .setTitle('Insomnia Daytime Symptoms and Impacts Questionnaire (IDSIQ – Versione Italiana)')
     .setHelpText(
       'Per favore selezioni il numero che meglio descrive come si è sentito/a in media durante la giornata di oggi. I numeri variano da 0 a 10 per ogni domanda, dove 0 indica “Per niente” e 10 “Molto”.'
@@ -179,7 +205,7 @@ function setupSaturnBackend() {
       .setRequired(true);
   });
 
-  // 8. Ricava programmaticamente l'URL base di pre-compilazione (?usp=pp_url&entry.XXXX=)
+  // 8. Ricava programmaticamente l'URL base di pre-compilazione
   const sampleResp = form
     .createResponse()
     .withItemResponse(codeItem.createResponse('SAT_TOKEN'));
@@ -193,33 +219,154 @@ function setupSaturnBackend() {
     FORM_PREFILL_BASE: formPrefillBase
   });
 
-  Logger.log('=== SETUP SATURN COMPLETATO ===');
+  Logger.log('=== SETUP SATURN v2.0 COMPLETATO ===');
   Logger.log('Google Sheet URL: ' + ss.getUrl());
   Logger.log('Google Form Edit URL: ' + form.getEditUrl());
   Logger.log('Google Form Published URL: ' + form.getPublishedUrl());
-  Logger.log('FORM_PREFILL_BASE (copia questo nella Demo): ' + formPrefillBase);
+  Logger.log('FORM_PREFILL_BASE: ' + formPrefillBase);
 }
 
 /**
- * Endpoint GET di verifica stato configurazione (test in incognito).
+ * Migrazione non distruttiva da v1 a v2 sullo Spreadsheet e Form esistenti.
+ * Non ricrea il Form e non modifica righe gia' registrate.
  */
-function doGet() {
+function migrateSaturnBackend() {
   const props = PropertiesService.getScriptProperties();
   const sheetId = props.getProperty('SHEET_ID');
-  const prefillBase = props.getProperty('FORM_PREFILL_BASE');
-  return ContentService.createTextOutput(
-    JSON.stringify({
-      ok: true,
-      service: 'SATURN Clinical Collector',
-      configured: Boolean(sheetId),
-      has_prefill_base: Boolean(prefillBase)
-    })
-  ).setMimeType(ContentService.MimeType.JSON);
+  const formId = props.getProperty('FORM_ID');
+
+  if (!sheetId) {
+    throw new Error('SHEET_ID non trovato in ScriptProperties. Eseguire prima setupSaturnBackend().');
+  }
+
+  const ss = SpreadsheetApp.openById(sheetId);
+  const clinicSheet = ss.getSheetByName(SHEET_CLINICAL) || ss.getSheets()[0];
+
+  // 1. Aggiunge in coda solo le colonne mancanti su Dati_Clinici
+  const lastCol = Math.max(clinicSheet.getLastColumn(), 1);
+  const currentHeaders = clinicSheet
+    .getRange(1, 1, 1, lastCol)
+    .getValues()[0]
+    .map(function (h) {
+      return String(h || '').trim();
+    });
+
+  let addedCols = 0;
+  CLINIC_HEADERS.forEach(function (colName) {
+    if (currentHeaders.indexOf(colName) === -1) {
+      const nextCol = clinicSheet.getLastColumn() + 1;
+      clinicSheet.getRange(1, nextCol).setValue(colName).setFontWeight('bold');
+      currentHeaders.push(colName);
+      addedCols += 1;
+    }
+  });
+  clinicSheet.setFrozenRows(1);
+
+  // 2. Crea Centri e Registro_Codici se assenti e pre-popola centro predefinito
+  _ensureSheet(ss, SHEET_CENTERS, CENTERS_HEADERS);
+  _ensureSheet(ss, SHEET_REGISTRY, REGISTRY_HEADERS);
+  _ensureCenter(ss, DEFAULT_CENTER);
+
+  // 3. Importa eventuali centri e Study_ID gia' presenti in Dati_Clinici
+  let importedCodes = 0;
+  const lastRow = clinicSheet.getLastRow();
+  if (lastRow >= 2) {
+    const data = clinicSheet.getRange(2, 1, lastRow - 1, Math.min(3, clinicSheet.getLastColumn())).getValues();
+    data.forEach(function (r) {
+      const ts = String(r[0] || new Date().toISOString()).trim();
+      const sid = String(r[1] || '').trim().toUpperCase();
+      const centerRaw = String(r[2] || '').trim() || DEFAULT_CENTER;
+      if (/^SAT-[A-Z0-9]{4,10}$/.test(sid)) {
+        const canonicalCenter = _ensureCenter(ss, centerRaw);
+        const reg = _ensureRegistryCode(ss, sid, canonicalCenter, ts);
+        if (reg.inserted) importedCodes += 1;
+      }
+    });
+  }
+
+  // 4. Assicura accesso aperto sul Google Form esistente senza ricrearlo
+  if (formId) {
+    try {
+      const form = FormApp.openById(formId);
+      _tryOpenFormPublicAccess(form);
+    } catch (err) {
+      Logger.log('Avviso apertura Form esistente: ' + (err && err.message ? err.message : String(err)));
+    }
+  }
+
+  Logger.log('=== MIGRAZIONE SATURN v2.0 COMPLETATA ===');
+  Logger.log('Colonne aggiunte a Dati_Clinici: ' + addedCols);
+  Logger.log('Codici importati in Registro_Codici: ' + importedCodes);
+  Logger.log('Centri disponibili: ' + _listCenters(ss).join(', '));
 }
 
 /**
- * Endpoint POST per ricevere i dati clinici anonimizzati dal client (Content-Type: text/plain).
- * Evita preflight CORS ed esegue append su `Dati_Clinici`.
+ * Endpoint GET (minima esposizione GDPR):
+ * - ?action=centers -> elenco nomi centri
+ * - ?action=status&centro=... -> solo { study_id, created_at, has_clinical, has_questionnaire }
+ * - senza parametri -> healthcheck
+ * NON restituisce mai dati clinici ne' risposte del questionario.
+ */
+function doGet(e) {
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const sheetId = props.getProperty('SHEET_ID');
+    const prefillBase = props.getProperty('FORM_PREFILL_BASE');
+    const params = e && e.parameter ? e.parameter : {};
+    const action = String(params.action || '').trim().toLowerCase();
+
+    if (!sheetId) {
+      return _jsonOut({
+        ok: false,
+        error: 'Backend non inizializzato. Eseguire setupSaturnBackend() o migrateSaturnBackend().'
+      });
+    }
+
+    const ss = SpreadsheetApp.openById(sheetId);
+
+    if (action === 'centers') {
+      return _jsonOut({
+        ok: true,
+        centers: _listCenters(ss)
+      });
+    }
+
+    if (action === 'status') {
+      const requestedCenter = _normalizeCenterName(params.centro || '');
+      if (!requestedCenter) {
+        return _jsonOut({ ok: false, error: 'Parametro centro mancante.' });
+      }
+      const codes = _getCenterStatusMetadata(ss, requestedCenter);
+      return _jsonOut({
+        ok: true,
+        centro: requestedCenter,
+        server_time_utc: new Date().toISOString(),
+        codes: codes
+      });
+    }
+
+    return _jsonOut({
+      ok: true,
+      service: 'SATURN Clinical Collector',
+      version: '2.0',
+      configured: true,
+      has_prefill_base: Boolean(prefillBase),
+      centers_count: _listCenters(ss).length
+    });
+  } catch (err) {
+    return _jsonOut({
+      ok: false,
+      error: err && err.message ? err.message : String(err)
+    });
+  }
+}
+
+/**
+ * Endpoint POST (Content-Type: text/plain per evitare preflight CORS).
+ * Azioni supportate:
+ * - action: 'add_center'
+ * - action: 'register_code'
+ * - action: 'submit_clinical' (oppure action omessa per retrocompatibilita' v1)
  */
 function doPost(e) {
   const lock = LockService.getScriptLock();
@@ -228,53 +375,122 @@ function doPost(e) {
 
     const rawBody = e && e.postData && e.postData.contents ? e.postData.contents : '';
     if (!rawBody) {
-      return _jsonOut({ ok: false, error: 'Empty request body' });
+      return _jsonOut({ ok: false, error: 'Corpo della richiesta vuoto.' });
     }
 
     const payload = JSON.parse(rawBody);
-    const studyId = String(payload.study_id || '').trim();
-    if (!/^SAT-[A-Z0-9]{4,10}$/.test(studyId)) {
-      return _jsonOut({ ok: false, error: 'Invalid or missing study_id' });
-    }
+    const action = String(payload.action || 'submit_clinical').trim().toLowerCase();
 
     const props = PropertiesService.getScriptProperties();
     const sheetId = props.getProperty('SHEET_ID');
     if (!sheetId) {
       return _jsonOut({
         ok: false,
-        error: 'Backend not initialized. Run setupSaturnBackend() first.'
+        error: 'Backend non inizializzato. Eseguire setupSaturnBackend().'
       });
     }
 
     const ss = SpreadsheetApp.openById(sheetId);
-    const sheet = ss.getSheetByName('Dati_Clinici') || ss.getSheets()[0];
 
-    const row = [
-      new Date().toISOString(),
-      studyId,
-      String(payload.centro_anonimo || '').slice(0, 40),
-      payload.eta !== undefined && payload.eta !== null && payload.eta !== '' ? Number(payload.eta) : '',
-      String(payload.sesso || ''),
-      String(payload.categoria_neurologica || ''),
-      Boolean(payload.comorb_ipertensione) ? 'Sì' : 'No',
-      Boolean(payload.comorb_dislipidemia) ? 'Sì' : 'No',
-      Boolean(payload.comorb_diabete) ? 'Sì' : 'No',
-      Boolean(payload.comorb_obesita) ? 'Sì' : 'No',
-      String(payload.classe_farmaco || ''),
-      String(payload.molecola || '').slice(0, 80),
-      payload.durata_mesi !== undefined && payload.durata_mesi !== null && payload.durata_mesi !== ''
-        ? Number(payload.durata_mesi)
-        : '',
-      String(payload.modalita_inserimento || 'NLP_Locale')
-    ];
+    // 1. Aggiunta centro
+    if (action === 'add_center') {
+      const name = _normalizeCenterName(payload.centro_nome || '');
+      if (name.length < 2 || name.length > 60) {
+        return _jsonOut({ ok: false, error: 'Nome centro non valido (2–60 caratteri).' });
+      }
+      const canonical = _ensureCenter(ss, name);
+      return _jsonOut({
+        ok: true,
+        centro_nome: canonical,
+        centers: _listCenters(ss)
+      });
+    }
 
-    sheet.appendRow(row);
+    // 2. Registrazione codice anonimo (prima o indipendentemente dalla scheda clinica)
+    if (action === 'register_code') {
+      const studyId = String(payload.study_id || '').trim().toUpperCase();
+      if (!/^SAT-[A-Z0-9]{4,10}$/.test(studyId)) {
+        return _jsonOut({ ok: false, error: 'Codice study_id non valido.' });
+      }
+      const centerName = _normalizeCenterName(payload.centro_nome || payload.centro_anonimo || '');
+      if (centerName.length < 2) {
+        return _jsonOut({ ok: false, error: 'Centro non specificato.' });
+      }
+      const canonicalCenter = _ensureCenter(ss, centerName);
+      const createdAt = payload.created_at ? String(payload.created_at).trim() : new Date().toISOString();
+      const reg = _ensureRegistryCode(ss, studyId, canonicalCenter, createdAt);
+      return _jsonOut({
+        ok: true,
+        study_id: reg.study_id,
+        centro_nome: reg.centro_nome,
+        created_at: reg.created_at,
+        already_existed: !reg.inserted
+      });
+    }
 
-    return _jsonOut({
-      ok: true,
-      study_id: studyId,
-      form_prefill_base: props.getProperty('FORM_PREFILL_BASE') || ''
-    });
+    // 3. Invio / aggiornamento (upsert) scheda clinica anonima
+    if (action === 'submit_clinical') {
+      const studyId = String(payload.study_id || '').trim().toUpperCase();
+      if (!/^SAT-[A-Z0-9]{4,10}$/.test(studyId)) {
+        return _jsonOut({ ok: false, error: 'Codice study_id mancante o non valido.' });
+      }
+
+      const centerInput = _normalizeCenterName(payload.centro_anonimo || payload.centro_nome || '') || DEFAULT_CENTER;
+      const canonicalCenter = _ensureCenter(ss, centerInput);
+      const nowIso = new Date().toISOString();
+      _ensureRegistryCode(ss, studyId, canonicalCenter, nowIso);
+
+      const clinicSheet = ss.getSheetByName(SHEET_CLINICAL) || ss.getSheets()[0];
+      _ensureClinicalHeaders(clinicSheet);
+
+      const row = [
+        nowIso,
+        studyId,
+        canonicalCenter,
+        payload.eta !== undefined && payload.eta !== null && payload.eta !== '' ? Number(payload.eta) : '',
+        String(payload.sesso || '').slice(0, 40),
+        String(payload.categoria_neurologica || '').slice(0, 100),
+        _boolIt(payload.comorb_ipertensione),
+        _boolIt(payload.comorb_dislipidemia),
+        _boolIt(payload.comorb_diabete),
+        _boolIt(payload.comorb_obesita),
+        String(payload.classe_farmaco || '').slice(0, 80),
+        String(payload.molecola || '').slice(0, 80),
+        payload.durata_mesi !== undefined && payload.durata_mesi !== null && payload.durata_mesi !== ''
+          ? Number(payload.durata_mesi)
+          : '',
+        String(payload.modalita_inserimento || 'NLP_Locale').slice(0, 30),
+        _boolIt(payload.comorb_ictus_ischemico),
+        _boolIt(payload.comorb_ictus_emorragico),
+        _boolIt(payload.comorb_tia),
+        _boolIt(payload.comorb_cardiopatia_ischemica),
+        _boolIt(payload.comorb_insufficienza_cardiaca),
+        _boolIt(payload.comorb_valvulopatia),
+        _boolIt(payload.comorb_aritmie),
+        _boolIt(payload.comorb_vasculopatia_periferica),
+        String(payload.comorb_altra || '').replace(/[\r\n\t]+/g, ' ').trim().slice(0, 120)
+      ];
+
+      // Upsert su Study_ID (colonna B, indice 1)
+      const existingRowIndex = _findClinicalRowByStudyId(clinicSheet, studyId);
+      let updated = false;
+      if (existingRowIndex > 0) {
+        clinicSheet.getRange(existingRowIndex, 1, 1, row.length).setValues([row]);
+        updated = true;
+      } else {
+        clinicSheet.appendRow(row);
+      }
+
+      return _jsonOut({
+        ok: true,
+        study_id: studyId,
+        centro_nome: canonicalCenter,
+        updated: updated,
+        form_prefill_base: props.getProperty('FORM_PREFILL_BASE') || ''
+      });
+    }
+
+    return _jsonOut({ ok: false, error: 'Azione non supportata: ' + action });
   } catch (err) {
     return _jsonOut({
       ok: false,
@@ -285,6 +501,262 @@ function doPost(e) {
       lock.releaseLock();
     } catch (_) {}
   }
+}
+
+/* ============================================================================
+ * HELPER INTERNI
+ * ========================================================================== */
+
+function _tryOpenFormPublicAccess(form) {
+  try {
+    form.setRequireLogin(false);
+  } catch (err) {
+    Logger.log('setRequireLogin(false) non applicabile via API: ' + err.message);
+  }
+  try {
+    form.setLimitOneResponsePerUser(false);
+  } catch (err) {
+    Logger.log('setLimitOneResponsePerUser(false) non applicabile via API: ' + err.message);
+  }
+}
+
+function _boolIt(v) {
+  return Boolean(v) ? 'Sì' : 'No';
+}
+
+function _normalizeCenterName(raw) {
+  return String(raw || '')
+    .replace(/[\r\n\t]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 60);
+}
+
+function _ensureSheet(ss, name, headers) {
+  let sheet = ss.getSheetByName(name);
+  if (!sheet) {
+    sheet = ss.insertSheet(name);
+    sheet.appendRow(headers);
+    sheet.setFrozenRows(1);
+    sheet.getRange(1, 1, 1, headers.length).setFontWeight('bold');
+  }
+  return sheet;
+}
+
+function _ensureClinicalHeaders(clinicSheet) {
+  const lastCol = Math.max(clinicSheet.getLastColumn(), 1);
+  const current = clinicSheet
+    .getRange(1, 1, 1, lastCol)
+    .getValues()[0]
+    .map(function (h) {
+      return String(h || '').trim();
+    });
+
+  CLINIC_HEADERS.forEach(function (colName) {
+    if (current.indexOf(colName) === -1) {
+      const nextCol = clinicSheet.getLastColumn() + 1;
+      clinicSheet.getRange(1, nextCol).setValue(colName).setFontWeight('bold');
+      current.push(colName);
+    }
+  });
+}
+
+function _listCenters(ss) {
+  const sheet = _ensureSheet(ss, SHEET_CENTERS, CENTERS_HEADERS);
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) {
+    _ensureCenter(ss, DEFAULT_CENTER);
+    return [DEFAULT_CENTER];
+  }
+  const vals = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+  const seen = {};
+  const list = [];
+  vals.forEach(function (r) {
+    const name = _normalizeCenterName(r[0]);
+    if (!name) return;
+    const key = name.toLowerCase();
+    if (!seen[key]) {
+      seen[key] = true;
+      list.push(name);
+    }
+  });
+  list.sort(function (a, b) {
+    return a.localeCompare(b, 'it', { sensitivity: 'base' });
+  });
+  return list;
+}
+
+function _ensureCenter(ss, rawName) {
+  const name = _normalizeCenterName(rawName);
+  if (!name) return DEFAULT_CENTER;
+  const sheet = _ensureSheet(ss, SHEET_CENTERS, CENTERS_HEADERS);
+  const lastRow = sheet.getLastRow();
+  if (lastRow >= 2) {
+    const existing = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+    for (let i = 0; i < existing.length; i += 1) {
+      const cur = _normalizeCenterName(existing[i][0]);
+      if (cur && cur.toLowerCase() === name.toLowerCase()) {
+        return cur;
+      }
+    }
+  }
+  sheet.appendRow([name, new Date().toISOString()]);
+  return name;
+}
+
+function _ensureRegistryCode(ss, studyId, centerName, createdAt) {
+  const sheet = _ensureSheet(ss, SHEET_REGISTRY, REGISTRY_HEADERS);
+  const lastRow = sheet.getLastRow();
+  if (lastRow >= 2) {
+    const rows = sheet.getRange(2, 1, lastRow - 1, 3).getValues();
+    for (let i = 0; i < rows.length; i += 1) {
+      const sid = String(rows[i][0] || '').trim().toUpperCase();
+      if (sid === studyId) {
+        return {
+          study_id: sid,
+          centro_nome: _normalizeCenterName(rows[i][1]) || centerName,
+          created_at: String(rows[i][2] || createdAt),
+          inserted: false
+        };
+      }
+    }
+  }
+  const ts = createdAt || new Date().toISOString();
+  sheet.appendRow([studyId, centerName, ts]);
+  return {
+    study_id: studyId,
+    centro_nome: centerName,
+    created_at: ts,
+    inserted: true
+  };
+}
+
+function _findClinicalRowByStudyId(clinicSheet, studyId) {
+  const lastRow = clinicSheet.getLastRow();
+  if (lastRow < 2) return -1;
+  const ids = clinicSheet.getRange(2, 2, lastRow - 1, 1).getValues();
+  for (let i = ids.length - 1; i >= 0; i -= 1) {
+    if (String(ids[i][0] || '').trim().toUpperCase() === studyId) {
+      return i + 2;
+    }
+  }
+  return -1;
+}
+
+function _getClinicalStudyIdSet(ss) {
+  const set = {};
+  const sheet = ss.getSheetByName(SHEET_CLINICAL);
+  if (!sheet || sheet.getLastRow() < 2) return set;
+  const ids = sheet.getRange(2, 2, sheet.getLastRow() - 1, 1).getValues();
+  ids.forEach(function (r) {
+    const sid = String(r[0] || '').trim().toUpperCase();
+    if (sid) set[sid] = true;
+  });
+  return set;
+}
+
+function _findFormResponseSheet(ss) {
+  const sheets = ss.getSheets();
+  // 1. Metodo nativo: foglio collegato direttamente a un Google Form
+  for (let i = 0; i < sheets.length; i += 1) {
+    try {
+      if (sheets[i].getFormUrl()) return sheets[i];
+    } catch (_) {}
+  }
+  // 2. Fallback: foglio diverso da quelli clinici che contiene colonna "Codice Studio"
+  const reserved = {};
+  reserved[SHEET_CLINICAL] = true;
+  reserved[SHEET_CENTERS] = true;
+  reserved[SHEET_REGISTRY] = true;
+
+  for (let i = 0; i < sheets.length; i += 1) {
+    const s = sheets[i];
+    if (reserved[s.getName()]) continue;
+    if (s.getLastRow() < 1 || s.getLastColumn() < 2) continue;
+    const headers = s.getRange(1, 1, 1, s.getLastColumn()).getValues()[0];
+    for (let c = 0; c < headers.length; c += 1) {
+      if (String(headers[c] || '').toLowerCase().indexOf('codice studio') !== -1) {
+        return s;
+      }
+    }
+  }
+  return null;
+}
+
+function _getQuestionnaireStudyIdSet(ss) {
+  const set = {};
+  const respSheet = _findFormResponseSheet(ss);
+  if (!respSheet || respSheet.getLastRow() < 2) return set;
+
+  const headers = respSheet.getRange(1, 1, 1, respSheet.getLastColumn()).getValues()[0];
+  let codeCol = 2; // default colonna B
+  for (let c = 0; c < headers.length; c += 1) {
+    if (String(headers[c] || '').toLowerCase().indexOf('codice studio') !== -1) {
+      codeCol = c + 1;
+      break;
+    }
+  }
+
+  const values = respSheet.getRange(2, codeCol, respSheet.getLastRow() - 1, 1).getValues();
+  values.forEach(function (r) {
+    const sid = String(r[0] || '').trim().toUpperCase();
+    if (/^SAT-[A-Z0-9]{4,10}$/.test(sid)) {
+      set[sid] = true;
+    }
+  });
+  return set;
+}
+
+function _getCenterStatusMetadata(ss, requestedCenter) {
+  const targetKey = requestedCenter.toLowerCase();
+  const clinicalSet = _getClinicalStudyIdSet(ss);
+  const questSet = _getQuestionnaireStudyIdSet(ss);
+
+  const byId = {};
+  const regSheet = _ensureSheet(ss, SHEET_REGISTRY, REGISTRY_HEADERS);
+  if (regSheet.getLastRow() >= 2) {
+    const rows = regSheet.getRange(2, 1, regSheet.getLastRow() - 1, 3).getValues();
+    rows.forEach(function (r) {
+      const sid = String(r[0] || '').trim().toUpperCase();
+      const center = _normalizeCenterName(r[1]);
+      const createdAt = r[2] instanceof Date ? r[2].toISOString() : String(r[2] || '').trim();
+      if (!sid || center.toLowerCase() !== targetKey) return;
+      byId[sid] = {
+        study_id: sid,
+        created_at: createdAt,
+        has_clinical: Boolean(clinicalSet[sid]),
+        has_questionnaire: Boolean(questSet[sid])
+      };
+    });
+  }
+
+  // Fallback per eventuali record legacy presenti in Dati_Clinici ma non ancora in Registro_Codici
+  const clinicSheet = ss.getSheetByName(SHEET_CLINICAL);
+  if (clinicSheet && clinicSheet.getLastRow() >= 2) {
+    const rows = clinicSheet.getRange(2, 1, clinicSheet.getLastRow() - 1, 3).getValues();
+    rows.forEach(function (r) {
+      const ts = r[0] instanceof Date ? r[0].toISOString() : String(r[0] || '').trim();
+      const sid = String(r[1] || '').trim().toUpperCase();
+      const center = _normalizeCenterName(r[2]);
+      if (!sid || center.toLowerCase() !== targetKey) return;
+      if (!byId[sid]) {
+        byId[sid] = {
+          study_id: sid,
+          created_at: ts,
+          has_clinical: true,
+          has_questionnaire: Boolean(questSet[sid])
+        };
+      }
+    });
+  }
+
+  const list = Object.keys(byId).map(function (k) {
+    return byId[k];
+  });
+  list.sort(function (a, b) {
+    return String(b.created_at || '').localeCompare(String(a.created_at || ''));
+  });
+  return list;
 }
 
 function _jsonOut(obj) {

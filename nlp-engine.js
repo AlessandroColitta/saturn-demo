@@ -137,12 +137,14 @@
     { term: 'valeriana', molecule: 'Fitoterapico / Valeriana', cls: SATURN_DRUG_CLASSES.OFF, atc: 'N05CM09' }
   ];
 
-  // Trigger NegEx adattati all'italiano clinico (~60 espressioni)
+  // Trigger NegEx adattati all'italiano clinico (~70 espressioni)
   const PRE_NEGATION_TRIGGERS = [
     'nega', 'negano', 'negato', 'negata', 'negativo per', 'negativa per', 'negativi per',
     'non presenta', 'non riferisce', 'non assume', 'non soffre di', 'non affetto da', 'non affetta da',
     'non evidenza di', 'non segni di', 'non storia di', 'non noto', 'non nota', 'non iperteso', 'non ipertesa',
     'non diabetico', 'non diabetica', 'non obeso', 'non obesa', 'non dislipidemico', 'non dislipidemica',
+    'non cardiopatico', 'non cardiopatica', 'non aritmico', 'non aritmica', 'mai ictus', 'mai avuto',
+    'nessun evento', 'nessuna storia di', 'non riferisce episodi',
     'assenza di', 'in assenza di', 'privo di', 'priva di', 'esente da', 'libero da', 'libera da',
     'esclude', 'escluso', 'esclusa', 'esclusi', 'si esclude', 'senza', 'sospeso', 'sospesa', 'interrotto', 'interrotta',
     'no ', 'non '
@@ -218,7 +220,23 @@
     }
   ];
 
+  const COMORBIDITY_LABELS = {
+    ipertensione: 'Ipertensione arteriosa',
+    dislipidemia: 'Dislipidemia',
+    diabete: 'Diabete mellito',
+    obesita: 'Obesità (BMI ≥ 30)',
+    ictus_ischemico: 'Ictus ischemico',
+    ictus_emorragico: 'Ictus emorragico',
+    tia: 'TIA',
+    cardiopatia_ischemica: 'Cardiopatia ischemica / pregresso IMA',
+    insufficienza_cardiaca: 'Insufficienza cardiaca',
+    valvulopatia: 'Patologia cardiaca valvolare',
+    aritmie: 'Aritmie cardiache (es. FA)',
+    vasculopatia_periferica: 'Vasculopatia periferica / stenosi carotidea'
+  };
+
   const COMORBIDITY_RULES = {
+    // --- Gruppo 1: Fattori cardio-metabolici ---
     ipertensione: {
       direct: [
         /\bipertensione\b/i, /\biperteso\b/i, /\bipertesa\b/i, /\bipertensiv[oa]\b/i,
@@ -256,6 +274,98 @@
     obesita: {
       direct: [
         /\bobesit[aà]\b/i, /\bobeso\b/i, /\bobesa\b/i, /\bsovrappeso marcato\b/i
+      ],
+      proxies: []
+    },
+
+    // --- Gruppo 2: Patologie cardio-cerebrovascolari ---
+    ictus_ischemico: {
+      direct: [
+        /\bictus\s+ischemico\b/i, /\bstroke\s+ischemico\b/i, /\bischemia\s+cerebrale\b/i,
+        /\binfarto\s+cerebrale\b/i, /\blesione\s+ischemica\s+cerebrale\b/i, /\blacun[ae]\s+ischemiche?\b/i,
+        /\bictus\s+cerebrale\b/i, /\bpregresso\s+ictus\b/i, /\besiti\s+di\s+ictus\b/i, /\bictus\b/i
+      ],
+      excludeClauseIf: /\b(?:emorragic[oa]|emorragia\s+cerebrale|emorragia\s+intraparenchimale|emorragia\s+intracerebrale|ematoma\s+intraparenchimale)\b/i,
+      proxies: []
+    },
+    ictus_emorragico: {
+      direct: [
+        /\bictus\s+emorragico\b/i, /\bstroke\s+emorragico\b/i, /\bemorragia\s+cerebrale\b/i,
+        /\bemorragia\s+intraparenchimale\b/i, /\bemorragia\s+intracerebrale\b/i,
+        /\bematoma\s+intraparenchimale\b/i, /\bemorragia\s+subaracnoidea\b/i,
+        /\bpregressa\s+esa\b/i, /\besiti\s+di\s+emorragia\s+cerebrale\b/i
+      ],
+      proxies: []
+    },
+    tia: {
+      direct: [
+        /\btia\b/i, /\battacc[oi]\s+ischemic[oi]\s+transitori[oi]\b/i,
+        /\bischemia\s+cerebrale\s+transitoria\b/i
+      ],
+      proxies: []
+    },
+    cardiopatia_ischemica: {
+      direct: [
+        /\bcardiopatia\s+ischemica\b/i, /\bcoronaropatia\b/i, /\bcad\b/i,
+        /\bima\b/i, /\binfarto\s+miocardico\b/i, /\binfarto\s+del\s+miocardio\b/i, /\bpregresso\s+infarto\b/i,
+        /\bsindrome\s+coronarica\s+acuta\b/i, /\bsca\b/i, /\bstemi\b/i, /\bnstemi\b/i,
+        /\bangina\s+pectoris\b/i, /\bangina\s+stabile\b/i, /\bangina\s+instabile\b/i,
+        /\bangioplastica\s+coronarica\b/i, /\bptca\b/i, /\bpci\b/i, /\bstent\s+coronaric[oi]\b/i,
+        /\bbypass\s+aorto[\s-]*coronarico\b/i, /\bcabg\b/i, /\brivascolarizzazione\s+miocardica\b/i
+      ],
+      proxies: [
+        /\bnitroglicerina\b/i, /\bisosorbide\b/i, /\branolazina\b/i, /\branexa\b/i,
+        /\bticagrelor\b/i, /\bbrilique\b/i, /\bprasugrel\b/i, /\befient\b/i, /\bivabradina\b/i
+      ]
+    },
+    insufficienza_cardiaca: {
+      direct: [
+        /\binsufficienza\s+cardiaca\b/i, /\bscompenso\s+cardiaco\b/i, /\bscompenso\s+congestizio\b/i,
+        /\bscc\b/i, /\bhfref\b/i, /\bhfpef\b/i, /\bcardiomiopatia\s+dilatativa\b/i,
+        /\bdisfunzione\s+ventricolare\s+sinistra\b/i, /\bridotta\s+frazione\s+di\s+eiezione\b/i,
+        /\bclasse\s+nyha\b/i
+      ],
+      proxies: [
+        /\bsacubitril\b/i, /\bentresto\b/i
+      ]
+    },
+    valvulopatia: {
+      direct: [
+        /\bvalvulopatia\b/i, /\bvalvulopatie\b/i, /\bpatologia\s+(?:cardiaca\s+)?valvolare\b/i,
+        /\bstenosi\s+aortica\b/i, /\binsufficienza\s+aortica\b/i,
+        /\bstenosi\s+mitralica\b/i, /\binsufficienza\s+mitralica\b/i, /\brigurgito\s+mitralico\b/i,
+        /\binsufficienza\s+tricuspidalica\b/i, /\bprolasso\s+mitralico\b/i,
+        /\bprotesi\s+valvolare\b/i, /\bvalvola\s+(?:meccanica|biologica)\b/i,
+        /\btavi\b/i, /\bmitraclip\b/i, /\bsostituzione\s+valvolare\b/i, /\bplastica\s+valvolare\b/i
+      ],
+      proxies: []
+    },
+    aritmie: {
+      direct: [
+        /\baritmi[ae]\b/i, /\bfibrillazione\s+atriale\b/i,
+        /\bF\.?A\.?\b/, // case-sensitive: evita falsi positivi sul verbo italiano "fa"
+        /\bfa\s+(?:parossistica|persistente|permanente|cronica|non\s+valvolare)\b/i,
+        /\bfanv\b/i, /\bflutter\s+atriale\b/i, /\btachicardia\s+sopraventricolare\b/i,
+        /\btpsv\b/i, /\btachicardia\s+ventricolare\b/i, /\bbradicardia\s+sintomatica\b/i,
+        /\bblocco\s+atrioventricolare\b/i, /\bbav\b/i, /\bmalattia\s+del\s+nodo\s+del\s+seno\b/i,
+        /\bpacemaker\b/i, /\bpmk\b/i, /\bdefibrillatore\s+impiantabile\b/i, /\bicd\b/i
+      ],
+      proxies: [
+        /\bamiodarone\b/i, /\bcordarone\b/i, /\bflecainide\b/i, /\balmarytm\b/i,
+        /\bpropafenone\b/i, /\brytmonorm\b/i, /\bsotalolo\b/i, /\bdronedarone\b/i,
+        /\bdigossina\b/i, /\blanoxin\b/i,
+        /\bapixaban\b/i, /\beliquis\b/i, /\brivaroxaban\b/i, /\bxarelto\b/i,
+        /\bdabigatran\b/i, /\bpradaxa\b/i, /\bedoxaban\b/i, /\blixiana\b/i,
+        /\bwarfarin\b/i, /\bcoumadin\b/i, /\bacenocumarolo\b/i, /\bsintrom\b/i
+      ]
+    },
+    vasculopatia_periferica: {
+      direct: [
+        /\bvasculopatia\s+periferica\b/i, /\barteriopatia\s+periferica\b/i, /\barteriopatia\s+obliterante\b/i,
+        /\baocp\b/i, /\bpad\b/i, /\bclaudicatio(?:\s+intermittens)?\b/i,
+        /\bstenosi\s+carotidea\b/i, /\bateromasia\s+carotidea\b/i, /\bplacca\s+carotidea\b/i,
+        /\bendoarteriectomia\s+carotidea\b/i, /\btea\s+carotidea\b/i, /\bstenting\s+carotideo\b/i,
+        /\baneurisma\s+(?:aortico|dell['’]aorta)\b/i, /\brivascolarizzazione\s+periferica\b/i
       ],
       proxies: []
     }
@@ -440,7 +550,74 @@
   }
 
   /**
-   * Estrae le 4 comorbidità SATURN con gestione NegEx-IT + BMI>=30.
+   * Controllo PII per promemoria locali (Dashboard) e campo "Altra patologia".
+   * - 'block': CF, email, telefono, data completa (dd/mm/yyyy o yyyy-mm-dd), prefissi nominali
+   * - 'warn': possibili coppie Nome Cognome capitalizzate (escluse parole operative di ambulatorio)
+   */
+  function detectPiiInMemo(rawText) {
+    const text = String(rawText || '').trim();
+    if (!text) {
+      return { severity: 'ok', reasons: [], sanitized: '' };
+    }
+
+    const blockReasons = [];
+    if (/\b[A-Z]{6}\d{2}[A-Z]\d{2}[A-Z]\d{3}[A-Z]\b/i.test(text)) {
+      blockReasons.push('Codice Fiscale rilevato');
+    }
+    if (/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i.test(text)) {
+      blockReasons.push('Indirizzo email rilevato');
+    }
+    if (/(?:\+39\s*)?(?:0\d{1,3}[\s.-]?\d{5,8}|3\d{2}[\s.-]?\d{6,7})\b/.test(text)) {
+      blockReasons.push('Numero di telefono rilevato');
+    }
+    if (/\b(?:\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4}|\d{4}[\/.\-]\d{1,2}[\/.\-]\d{1,2})\b/.test(text)) {
+      blockReasons.push('Data completa rilevata (non inserire date di nascita)');
+    }
+    if (/\b(?:[Ss]ig\.?\s*[Rr]a|[Ss]ig\.?|[Ss]ignor[ae]?|[Pp]aziente\s*:)\s*[A-ZÀ-Ý]/.test(text)) {
+      blockReasons.push('Intestazione nominale rilevata');
+    }
+
+    const sanitized = deidentifyText(text).cleanText;
+
+    if (blockReasons.length > 0) {
+      return { severity: 'block', reasons: blockReasons, sanitized };
+    }
+
+    const safeOperationalWords = new Set([
+      'slot', 'visita', 'sala', 'ambulatorio', 'mattina', 'pomeriggio', 'turno', 'controllo',
+      'prima', 'seconda', 'terza', 'paziente', 'stanza', 'box', 'piano', 'giorno', 'oggi',
+      'domani', 'lunedi', 'lunedì', 'martedi', 'martedì', 'mercoledi', 'mercoledì', 'giovedi',
+      'giovedì', 'venerdi', 'venerdì', 'sabato', 'domenica', 'followup', 'follow', 'neurologia',
+      'sonno', 'insonnia', 'parkinson', 'emicrania', 'epilessia', 'sclerosi', 'multipla',
+      'bpco', 'irc', 'osasa', 'osas', 'tiroidite', 'artrite', 'reflusso'
+    ]);
+
+    const capPairRx = /\b([A-ZÀ-Ý][a-zà-ý']{2,})\s+([A-ZÀ-Ý][a-zà-ý']{2,})\b/g;
+    let m;
+    let suspectName = false;
+    while ((m = capPairRx.exec(text)) !== null) {
+      const w1 = m[1].toLowerCase();
+      const w2 = m[2].toLowerCase();
+      if (!safeOperationalWords.has(w1) && !safeOperationalWords.has(w2)) {
+        suspectName = true;
+        break;
+      }
+    }
+
+    if (suspectName) {
+      return {
+        severity: 'warn',
+        reasons: ['Possibile nome e cognome rilevato: utilizzare un riferimento operativo non identificativo (es. «Slot 2 – 09:30»).'],
+        sanitized
+      };
+    }
+
+    return { severity: 'ok', reasons: [], sanitized };
+  }
+
+  /**
+   * Estrae le 12 comorbidità SATURN (4 cardio-metaboliche + 8 cardio-cerebrovascolari)
+   * con gestione NegEx-IT, BMI >= 30 e distinzione tra diagnosi esplicita e proxy farmacologico.
    */
   function extractComorbidities(cleanText) {
     const clauses = splitClauses(cleanText);
@@ -449,7 +626,16 @@
       dislipidemia: false,
       diabete: false,
       obesita: false,
+      ictus_ischemico: false,
+      ictus_emorragico: false,
+      tia: false,
+      cardiopatia_ischemica: false,
+      insufficienza_cardiaca: false,
+      valvulopatia: false,
+      aritmie: false,
+      vasculopatia_periferica: false,
       evidence: [],
+      proxyInferred: [],
       negatedOrFamilyNotes: []
     };
 
@@ -464,25 +650,63 @@
     }
 
     for (const [key, rules] of Object.entries(COMORBIDITY_RULES)) {
-      const allPatterns = [...rules.direct, ...rules.proxies];
+      const label = COMORBIDITY_LABELS[key] || key;
+      let directHit = null;
+      let proxyHit = null;
+
+      // 1. Cerca prima diagnosi esplicite (direct)
       for (const clause of clauses) {
-        let matchedActive = false;
-        for (const rx of allPatterns) {
+        if (rules.excludeClauseIf && rules.excludeClauseIf.test(clause)) continue;
+        for (const rx of rules.direct) {
           const m = clause.match(rx);
           if (!m) continue;
           const status = isNegatedOrFamily(clause, m.index, m[0].length);
           if (status === 'negated') {
-            result.negatedOrFamilyNotes.push(`${key} negata ("${m[0]}")`);
+            result.negatedOrFamilyNotes.push(`${label} negata ("${m[0]}")`);
           } else if (status === 'family') {
-            result.negatedOrFamilyNotes.push(`${key} in anamnesi familiare ("${m[0]}")`);
+            result.negatedOrFamilyNotes.push(`${label} in anamnesi familiare ("${m[0]}")`);
           } else {
-            result[key] = true;
-            result.evidence.push(`${key}: "${m[0]}"`);
-            matchedActive = true;
+            directHit = m[0];
             break;
           }
         }
-        if (matchedActive) break;
+        if (directHit) break;
+      }
+
+      if (directHit) {
+        result[key] = true;
+        result.evidence.push(`${label}: "${directHit}"`);
+        continue;
+      }
+
+      // 2. Se nessuna diagnosi esplicita, cerca proxy farmacologici
+      if (rules.proxies && rules.proxies.length > 0) {
+        for (const clause of clauses) {
+          for (const rx of rules.proxies) {
+            const m = clause.match(rx);
+            if (!m) continue;
+            const status = isNegatedOrFamily(clause, m.index, m[0].length);
+            if (status === 'negated') {
+              result.negatedOrFamilyNotes.push(`${label} (proxy "${m[0]}" negato/sospeso)`);
+            } else if (status === 'family') {
+              result.negatedOrFamilyNotes.push(`${label} (proxy "${m[0]}" familiare)`);
+            } else {
+              proxyHit = m[0];
+              break;
+            }
+          }
+          if (proxyHit) break;
+        }
+      }
+
+      if (proxyHit) {
+        result[key] = true;
+        result.evidence.push(`${label} rilevata da proxy: ${proxyHit}`);
+        result.proxyInferred.push({
+          key,
+          label,
+          matchedTerm: proxyHit
+        });
       }
     }
 
@@ -720,11 +944,19 @@
         comorb_dislipidemia: false,
         comorb_diabete: false,
         comorb_obesita: false,
+        comorb_ictus_ischemico: false,
+        comorb_ictus_emorragico: false,
+        comorb_tia: false,
+        comorb_cardiopatia_ischemica: false,
+        comorb_insufficienza_cardiaca: false,
+        comorb_valvulopatia: false,
+        comorb_aritmie: false,
+        comorb_vasculopatia_periferica: false,
         classe_farmaco: '',
         molecola: '',
         durata_mesi: null,
         warnings: ['Inserire o incollare il testo della visita per avviare l’estrazione.'],
-        diagnostics: {}
+        diagnostics: { proxyInferred: [] }
       };
     }
 
@@ -760,6 +992,14 @@
       comorb_dislipidemia: comorb.dislipidemia,
       comorb_diabete: comorb.diabete,
       comorb_obesita: comorb.obesita,
+      comorb_ictus_ischemico: comorb.ictus_ischemico,
+      comorb_ictus_emorragico: comorb.ictus_emorragico,
+      comorb_tia: comorb.tia,
+      comorb_cardiopatia_ischemica: comorb.cardiopatia_ischemica,
+      comorb_insufficienza_cardiaca: comorb.insufficienza_cardiaca,
+      comorb_valvulopatia: comorb.valvulopatia,
+      comorb_aritmie: comorb.aritmie,
+      comorb_vasculopatia_periferica: comorb.vasculopatia_periferica,
       classe_farmaco: med.classe_farmaco,
       molecola: med.molecola,
       durata_mesi: dur.months,
@@ -767,6 +1007,7 @@
       diagnostics: {
         drugMatchType: med.matchType,
         comorbEvidence: comorb.evidence,
+        proxyInferred: comorb.proxyInferred,
         negatedOrFamilyNotes: comorb.negatedOrFamilyNotes,
         durationRaw: dur.raw,
         matchedNeuroCategories: neuro.matchedCategories
@@ -777,7 +1018,9 @@
   return {
     SATURN_DRUG_CLASSES,
     DRUG_DICTIONARY,
+    COMORBIDITY_LABELS,
     deidentifyText,
+    detectPiiInMemo,
     analyzeVisitNote
   };
 });

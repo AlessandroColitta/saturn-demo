@@ -3,282 +3,398 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Studio SATURN – Raccolta Clinica Locale &amp; QR Paziente (Demo)</title>
+  <title>Studio SATURN — Raccolta Clinica Anonima</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="container topbar-inner">
       <div class="brand">
-        <span class="brand-badge">SIN · SINsonnia</span>
-        <div>
-          <h1>Studio SATURN <span class="tag-demo">DEMO</span></h1>
-          <p class="subtitle">Estrazione NLP locale e matching anonimo tramite QR-code precompilato</p>
+        <span class="brand-mark" aria-hidden="true">ST</span>
+        <div class="brand-text">
+          <div class="brand-title">Studio SATURN</div>
+          <div class="brand-subtitle">Commissione SINsonnia · Raccolta clinica anonima</div>
         </div>
       </div>
-      <div class="topbar-actions">
-        <span id="backendStatusPill" class="status-pill status-demo" title="Stato collegamento Google Apps Script UniPi">
-          Modalità Demo Locale
-        </span>
-        <button type="button" id="openSettingsBtn" class="btn btn-secondary">
-          Configura URL UniPi
-        </button>
+
+      <div id="headerCenterBar" class="header-center-bar" hidden>
+        <span id="activeCenterLabel" class="center-pill"></span>
+        <button type="button" id="changeCenterBtn" class="btn-link">Cambia centro</button>
       </div>
     </div>
   </header>
 
-  <main class="container layout-grid">
-    <section class="privacy-banner" role="note" aria-label="Garanzia di privacy locale">
-      <strong>Elaborazione 100% locale nel browser:</strong> il testo incollato della visita resta esclusivamente nella memoria RAM di questo dispositivo, viene de-identificato localmente prima di ogni elaborazione e <strong>non viene mai inviato a GitHub né a server LLM esterni</strong>. Solo le variabili cliniche anonime estratte (associate a un token monouso <code>SAT-XXXXX</code>) vengono trasmesse al database istituzionale.
+  <main class="container page-main">
+    <section class="privacy-notice" role="note" aria-label="Informativa sul trattamento locale e anonimo">
+      <svg class="privacy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+        <path d="M9 12l2 2 4-4" />
+      </svg>
+      <p>
+        <strong>Trattamento locale e anonimato.</strong>
+        Il testo della visita rimane esclusivamente su questo dispositivo e viene anonimizzato prima di ogni elaborazione. Al database dello studio vengono trasmesse unicamente le variabili cliniche strutturate associate al codice casuale, senza alcun dato identificativo del paziente.
+      </p>
     </section>
 
-    <!-- COLONNA SINISTRA: TESTO VISITA & ESTRAZIONE NLP -->
-    <section class="card">
-      <div class="card-header">
-        <h2>1. Referto / Diario Visita (Solo Locale)</h2>
-        <div class="preset-group" aria-label="Esempi rapidi di visita neurologica">
-          <span class="preset-label">Esempi:</span>
-          <button type="button" class="btn btn-chip" data-preset="parkinson">Parkinson + Zolpidem</button>
-          <button type="button" class="btn btn-chip" data-preset="emicrania">Emicrania + Daridorexant</button>
-          <button type="button" class="btn btn-chip" data-preset="sm">SM + Lormetazepan (refuso)</button>
-        </div>
-      </div>
+    <!-- =================================================================== -->
+    <!-- VISTA 0: SELEZIONE CENTRO                                           -->
+    <!-- =================================================================== -->
+    <section id="viewCenter" class="view-section view-center" hidden>
+      <div class="card center-card">
+        <h1 id="centerHeading" tabindex="-1" class="view-title">Selezione del centro clinico</h1>
+        <p class="view-lead">
+          Selezioni il centro di appartenenza per accedere ai codici anonimi associati. La preferenza viene memorizzata su questo browser e può essere modificata in qualsiasi momento.
+        </p>
 
-      <div class="field">
-        <label for="visitNoteInput">Incolla il testo clinico della visita ambulatoriale</label>
-        <span id="visitNoteHint" class="hint">
-          L’estrattore AIFA/ATC + NegEx-IT opera in tempo reale (&lt; 50 ms) e rimuove automaticamente eventuali CF, date di nascita, email, telefoni e intestazioni nominali.
-        </span>
-        <textarea
-          id="visitNoteInput"
-          rows="10"
-          aria-describedby="visitNoteHint"
-          placeholder="Es.: Paziente: Rossi Mario, CF RSSMRA58E14G702X, 68 anni, M. Affetto da Malattia di Parkinson in terapia con levodopa. Ipertensione arteriosa in ramipril; nega diabete e dislipidemia. Insonnia cronica trattata con Stilnox 10 mg/sera da 2 anni..."
-        ></textarea>
-      </div>
+        <form id="centerForm" novalidate class="stack-md">
+          <div class="field">
+            <label for="centerSelect">Centro partecipante *</label>
+            <select id="centerSelect" name="centro" required data-error="centerSelectError">
+              <option value="">Caricamento centri in corso…</option>
+            </select>
+            <div id="centerSelectError" class="error-msg">Selezionare un centro partecipante.</div>
+          </div>
 
-      <div class="nlp-toolbar">
-        <button type="button" id="extractBtn" class="btn btn-primary">Estrai campi localmente</button>
-        <button type="button" id="clearNoteBtn" class="btn btn-ghost">Pulisci testo</button>
-      </div>
+          <div id="newCenterFieldWrap" class="field" hidden>
+            <label for="newCenterInput">Denominazione del nuovo centro *</label>
+            <span id="newCenterHint" class="hint">Indicare città e struttura (es. AOU Careggi – Neurologia).</span>
+            <input
+              type="text"
+              id="newCenterInput"
+              name="nuovo_centro"
+              maxlength="60"
+              aria-describedby="newCenterHint"
+              data-error="newCenterError"
+              placeholder="Es. AOU Careggi – Neurologia"
+            />
+            <div id="newCenterError" class="error-msg">Inserire una denominazione valida (almeno 2 caratteri).</div>
+          </div>
 
-      <div id="nlpDiagnostics" class="diagnostics-box" hidden>
-        <div class="diag-row">
-          <span id="piiBadge" class="diag-pill diag-safe">0 PII rimossi</span>
-          <span id="drugBadge" class="diag-pill diag-info">Farmaco: —</span>
-        </div>
-        <div id="warningsList" class="warnings-list"></div>
-        <details class="clean-preview-details">
-          <summary>Anteprima testo de-identificato localmente</summary>
-          <pre id="cleanTextPreview"></pre>
-        </details>
+          <div class="form-actions">
+            <button type="submit" id="enterCenterBtn" class="btn btn-primary btn-block">
+              Accedi alla dashboard del centro
+            </button>
+          </div>
+          <p id="centerFeedback" class="status-feedback" role="status" aria-live="polite"></p>
+        </form>
       </div>
     </section>
 
-    <!-- COLONNA DESTRA: SCHEDA STRUTTURATA ANONIMA + INVIO -->
-    <section class="card">
-      <div class="card-header">
-        <h2>2. Scheda Clinica Anonima SATURN</h2>
-        <span class="hint-inline">Verifica rapida (3–5 s) prima dell’invio</span>
+    <!-- =================================================================== -->
+    <!-- VISTA 1: DASHBOARD CODICI DEL CENTRO                                -->
+    <!-- =================================================================== -->
+    <section id="viewDashboard" class="view-section stack-lg" hidden>
+      <div class="section-head">
+        <div>
+          <h1 id="dashboardHeading" tabindex="-1" class="view-title">Codici paziente del centro</h1>
+          <p class="view-lead">
+            Generi uno o più codici anonimi prima o al termine della visita. Lo stato di compilazione del questionario e della scheda clinica viene sincronizzato con il database dello studio.
+          </p>
+        </div>
+        <div class="head-actions">
+          <button type="button" id="newCodeBtn" class="btn btn-primary">+ Nuovo codice paziente</button>
+          <button type="button" id="refreshStatusBtn" class="btn btn-secondary">Aggiorna stato</button>
+        </div>
       </div>
 
-      <form id="saturnForm" novalidate>
-        <div class="form-row-2">
+      <div class="kpi-grid" aria-label="Riepilogo avanzamento del centro">
+        <div class="kpi-card">
+          <span class="kpi-label">Codici generati</span>
+          <strong id="kpiTotal" class="kpi-value tabular-nums">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Questionari compilati</span>
+          <strong id="kpiQuest" class="kpi-value kpi-success tabular-nums">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Schede cliniche inviate</span>
+          <strong id="kpiClin" class="kpi-value kpi-primary tabular-nums">0</strong>
+        </div>
+      </div>
+
+      <div class="dashboard-toolbar">
+        <div class="filter-group" role="group" aria-label="Filtro stato codici">
+          <button type="button" class="filter-btn is-active" data-filter="all">Tutti</button>
+          <button type="button" class="filter-btn" data-filter="pending">Incompleti</button>
+          <button type="button" class="filter-btn" data-filter="done">Completati</button>
+        </div>
+        <div class="toolbar-meta">
+          <span id="lastSyncText" class="meta-text tabular-nums">Sincronizzazione in corso…</span>
+          <button type="button" id="clearLocalNotesBtn" class="btn-link btn-link-danger">Svuota note</button>
+        </div>
+      </div>
+
+      <div class="card table-card">
+        <div tabindex="0" role="region" aria-labelledby="codesTableCaption" class="table-wrapper">
+          <table class="codes-table">
+            <caption id="codesTableCaption" class="visually-hidden">
+              Elenco dei codici anonimi generati dal centro selezionato
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Codice / Orario</th>
+                <th scope="col">Questionario paziente</th>
+                <th scope="col">Scheda clinica</th>
+                <th scope="col">Note locali (non trasmesse)</th>
+                <th scope="col" class="col-actions">Azioni</th>
+              </tr>
+            </thead>
+            <tbody id="codesTableBody"></tbody>
+          </table>
+        </div>
+
+        <div id="emptyCodesState" class="empty-state" hidden>
+          <p class="empty-title">Nessun codice presente per questo centro.</p>
+          <p class="empty-sub">Utilizzi <strong>+ Nuovo codice paziente</strong> per generare il primo identificativo anonimo.</p>
+        </div>
+
+        <div class="table-footnote">
+          <span>
+            Le note restano salvate esclusivamente su questo browser, non vengono mai trasmesse e vengono rimosse automaticamente al completamento sia del questionario sia della scheda clinica. <strong>Non inserire nome, cognome, codice fiscale o recapiti</strong> (es. usare «Slot 2 – 09:30»).
+          </span>
+        </div>
+      </div>
+
+      <p id="dashboardFeedback" class="status-feedback" role="status" aria-live="polite"></p>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VISTA 2: SCHEDA CLINICA & NLP LOCALE                                -->
+    <!-- =================================================================== -->
+    <section id="viewClinical" class="view-section stack-md" hidden>
+      <div class="clinical-bar">
+        <div class="clinical-bar-left">
+          <button type="button" id="backToDashboardBtn" class="btn btn-secondary">← Torna ai codici</button>
+          <div class="active-code-group">
+            <h1 id="clinicalHeading" tabindex="-1" class="clinical-title">
+              Scheda visita <span id="clinicalStudyId" class="code-chip mono tabular-nums">SAT-00000</span>
+            </h1>
+            <span id="clinicalQuestBadge" class="status-badge status-pending">Questionario: In attesa</span>
+          </div>
+        </div>
+        <button type="button" id="clinicalQrBtn" class="btn btn-secondary">Mostra QR / Link paziente</button>
+      </div>
+
+      <div id="upsertNoticeBanner" class="inline-alert alert-info" role="status" hidden>
+        <strong>Scheda clinica già registrata per questo codice.</strong>
+        Per tutelare la riservatezza i dati già trasmessi non vengono ricaricati dal server; un nuovo salvataggio sostituirà i dati registrati per <span id="upsertStudyId" class="mono"></span>.
+      </div>
+
+      <div class="clinical-grid">
+        <!-- COLONNA SINISTRA: TESTO VISITA LOCALE -->
+        <section class="card stack-md">
+          <div class="card-head-inline">
+            <h2>1. Diario clinico (solo locale)</h2>
+            <button type="button" id="clearVisitNoteBtn" class="btn-link">Pulisci</button>
+          </div>
+
+          <div class="preset-bar" aria-label="Esempi clinici dimostrativi">
+            <span class="preset-label">Esempi:</span>
+            <button type="button" class="btn-chip" data-preset="parkinson">Parkinson + FA</button>
+            <button type="button" class="btn-chip" data-preset="stroke">Ictus + IMA</button>
+            <button type="button" class="btn-chip" data-preset="emicrania">Emicrania + DORA</button>
+            <button type="button" class="btn-chip" data-preset="sm">SM + refuso</button>
+          </div>
+
           <div class="field">
-            <label for="etaInput">Età (anni) *</label>
-            <span id="etaHint" class="hint">Età ≥ 18 anni (criterio SATURN)</span>
-            <input
-              type="number"
-              id="etaInput"
-              name="eta"
-              min="18"
-              max="110"
-              required
-              aria-describedby="etaHint"
-              data-error="etaError"
-              placeholder="Es. 68"
-            />
-            <div id="etaError" class="error-msg">
-              <span role="img" aria-label="Errore">❌</span> Inserire un’età valida compresa tra 18 e 110 anni.
+            <label for="visitNoteInput">Testo del referto o del diario visita</label>
+            <span id="visitNoteHint" class="hint">
+              L’estrazione opera in tempo reale nella memoria del browser e rimuove automaticamente eventuali dati identificativi prima dell’analisi.
+            </span>
+            <textarea
+              id="visitNoteInput"
+              rows="11"
+              aria-describedby="visitNoteHint"
+              placeholder="Incolli il testo clinico della visita per precompilare automaticamente la scheda anonima…"
+            ></textarea>
+          </div>
+
+          <div id="nlpDiagnostics" class="diagnostics-box" hidden>
+            <div class="diag-pills">
+              <span id="piiBadge" class="diag-pill diag-safe">0 identificativi rimossi</span>
+              <span id="drugBadge" class="diag-pill diag-neutral">Farmaco: —</span>
             </div>
+            <div id="warningsList" class="warnings-list"></div>
+            <details class="clean-details">
+              <summary>Dettaglio estrazione e testo de-identificato localmente</summary>
+              <div id="comorbEvidenceList" class="evidence-list"></div>
+              <pre id="cleanTextPreview"></pre>
+            </details>
+          </div>
+        </section>
+
+        <!-- COLONNA DESTRA: SCHEDA CLINICA ANONIMA -->
+        <section class="card">
+          <div class="card-head-inline">
+            <h2>2. Scheda clinica anonima</h2>
+            <span class="meta-text">Verificare i campi prima dell’invio</span>
           </div>
 
-          <div class="field">
-            <label for="sessoSelect">Sesso *</label>
-            <span id="sessoHint" class="hint">Rilevato o selezionabile</span>
-            <select id="sessoSelect" name="sesso" required aria-describedby="sessoHint" data-error="sessoError">
-              <option value="">Seleziona…</option>
-              <option value="Femmina">Femmina</option>
-              <option value="Maschio">Maschio</option>
-              <option value="Altro / Non specificato">Altro / Non specificato</option>
-            </select>
-            <div id="sessoError" class="error-msg">
-              <span role="img" aria-label="Errore">❌</span> Selezionare il sesso del paziente.
+          <form id="saturnForm" novalidate class="stack-md">
+            <div class="form-grid-3">
+              <div class="field">
+                <label for="etaInput">Età (anni) *</label>
+                <input
+                  type="number"
+                  id="etaInput"
+                  name="eta"
+                  min="18"
+                  max="110"
+                  required
+                  data-error="etaError"
+                  placeholder="Es. 68"
+                />
+                <div id="etaError" class="error-msg">Inserire un’età compresa tra 18 e 110 anni.</div>
+              </div>
+
+              <div class="field">
+                <label for="sessoSelect">Sesso *</label>
+                <select id="sessoSelect" name="sesso" required data-error="sessoError">
+                  <option value="">Seleziona…</option>
+                  <option value="Femmina">Femmina</option>
+                  <option value="Maschio">Maschio</option>
+                  <option value="Altro / Non specificato">Altro / Non specificato</option>
+                </select>
+                <div id="sessoError" class="error-msg">Selezionare il sesso.</div>
+              </div>
+
+              <div class="field">
+                <label for="neuroSelect">Patologia neurologica *</label>
+                <select id="neuroSelect" name="categoria_neurologica" required data-error="neuroError">
+                  <option value="">Seleziona…</option>
+                  <option value="Malattie neurodegenerative / Demenze / Parkinson">Malattie neurodegenerative / Demenze / Parkinson</option>
+                  <option value="Cefalee / Emicrania">Cefalee / Emicrania</option>
+                  <option value="Epilessia">Epilessia</option>
+                  <option value="Malattie demielinizzanti (SM / NMOSD)">Malattie demielinizzanti (SM / NMOSD)</option>
+                  <option value="Malattie cerebrovascolari">Malattie cerebrovascolari</option>
+                  <option value="Neuropatie periferiche / Neuromuscolari">Neuropatie periferiche / Neuromuscolari</option>
+                  <option value="Altri disturbi del movimento">Altri disturbi del movimento</option>
+                  <option value="Altro / Non specificata">Altro / Non specificata</option>
+                </select>
+                <div id="neuroError" class="error-msg">Selezionare la patologia neurologica principale.</div>
+              </div>
             </div>
-          </div>
-        </div>
 
-        <div class="field">
-          <label for="neuroSelect">Patologia neurologica principale *</label>
-          <span id="neuroHint" class="hint">Motivo dell’accesso ambulatoriale diverso dai disturbi del sonno</span>
-          <select id="neuroSelect" name="categoria_neurologica" required aria-describedby="neuroHint" data-error="neuroError">
-            <option value="">Seleziona…</option>
-            <option value="Malattie neurodegenerative / Demenze / Parkinson">Malattie neurodegenerative / Demenze / Parkinson</option>
-            <option value="Cefalee / Emicrania">Cefalee / Emicrania</option>
-            <option value="Epilessia">Epilessia</option>
-            <option value="Malattie demielinizzanti (SM / NMOSD)">Malattie demielinizzanti (SM / NMOSD)</option>
-            <option value="Malattie cerebrovascolari">Malattie cerebrovascolari</option>
-            <option value="Neuropatie periferiche / Neuromuscolari">Neuropatie periferiche / Neuromuscolari</option>
-            <option value="Altri disturbi del movimento">Altri disturbi del movimento</option>
-            <option value="Altro / Non specificata">Altro / Non specificata</option>
-          </select>
-          <div id="neuroError" class="error-msg">
-            <span role="img" aria-label="Errore">❌</span> Selezionare la categoria neurologica principale.
-          </div>
-        </div>
-
-        <fieldset class="comorb-fieldset">
-          <legend>Comorbidità cardio-cerebrovascolari e metaboliche</legend>
-          <div class="checkbox-grid">
-            <label class="check-card"><input type="checkbox" id="comorbIpt" /> Ipertensione arteriosa</label>
-            <label class="check-card"><input type="checkbox" id="comorbDisl" /> Dislipidemia</label>
-            <label class="check-card"><input type="checkbox" id="comorbDiab" /> Diabete mellito</label>
-            <label class="check-card"><input type="checkbox" id="comorbObes" /> Obesità (o BMI ≥ 30)</label>
-          </div>
-        </fieldset>
-
-        <div class="form-row-2">
-          <div class="field">
-            <label for="classeFarmacoSelect">Classe farmacologica per insonnia *</label>
-            <span id="classeHint" class="hint">Mappata da dizionario AIFA/ATC</span>
-            <select id="classeFarmacoSelect" name="classe_farmaco" required aria-describedby="classeHint" data-error="classeError">
-              <option value="">Seleziona…</option>
-              <option value="Benzodiazepine">Benzodiazepine</option>
-              <option value="Z-drugs">Z-drugs</option>
-              <option value="Antidepressivi sedativi a basso dosaggio">Antidepressivi sedativi a basso dosaggio</option>
-              <option value="Antagonisti dei recettori dell'orexina (DORA)">Antagonisti dei recettori dell'orexina (DORA)</option>
-              <option value="Melatonina RP">Melatonina RP</option>
-              <option value="Antipsicotici / altri off-label">Antipsicotici / altri off-label</option>
-            </select>
-            <div id="classeError" class="error-msg">
-              <span role="img" aria-label="Errore">❌</span> Selezionare la classe farmacologica per l’insonnia.
+            <!-- BANNER REVISIONE CLINICA OBBLIGATORIA PER PROXY FARMACOLOGICI -->
+            <div id="proxyReviewBanner" class="inline-alert alert-warn" role="alert" hidden>
+              <strong>Compilazione tramite proxy farmacologico — revisione clinica necessaria.</strong>
+              <p id="proxyReviewDetail" class="alert-sub"></p>
             </div>
-          </div>
 
-          <div class="field">
-            <label for="molecolaInput">Molecola / Principio attivo</label>
-            <span id="molecolaHint" class="hint">Facoltativo se classe nota</span>
-            <input type="text" id="molecolaInput" name="molecola" aria-describedby="molecolaHint" placeholder="Es. Zolpidem, Daridorexant" />
-          </div>
-        </div>
+            <fieldset class="comorb-group">
+              <legend>Fattori cardio-metabolici</legend>
+              <div class="checkbox-grid">
+                <label class="check-item" data-comorb-wrap="ipertensione"><input type="checkbox" id="comorbIpt" /> Ipertensione arteriosa</label>
+                <label class="check-item" data-comorb-wrap="dislipidemia"><input type="checkbox" id="comorbDisl" /> Dislipidemia</label>
+                <label class="check-item" data-comorb-wrap="diabete"><input type="checkbox" id="comorbDiab" /> Diabete mellito</label>
+                <label class="check-item" data-comorb-wrap="obesita"><input type="checkbox" id="comorbObes" /> Obesità (BMI ≥ 30)</label>
+              </div>
+            </fieldset>
 
-        <div class="form-row-2">
-          <div class="field" id="durataFieldWrap">
-            <label for="durataInput">Durata totale terapia (mesi) *</label>
-            <span id="durataHint" class="hint">Es. 2 anni = 24 mesi</span>
-            <input
-              type="number"
-              id="durataInput"
-              name="durata_mesi"
-              min="0"
-              max="600"
-              required
-              aria-describedby="durataHint"
-              data-error="durataError"
-              placeholder="Es. 24"
-            />
-            <div id="durataError" class="error-msg">
-              <span role="img" aria-label="Errore">❌</span> Inserire la durata in mesi (numero ≥ 0).
+            <fieldset class="comorb-group">
+              <legend>Patologie cardio-cerebrovascolari</legend>
+              <div class="checkbox-grid">
+                <label class="check-item" data-comorb-wrap="ictus_ischemico"><input type="checkbox" id="comorbIctusIsc" /> Ictus ischemico</label>
+                <label class="check-item" data-comorb-wrap="ictus_emorragico"><input type="checkbox" id="comorbIctusEmo" /> Ictus emorragico</label>
+                <label class="check-item" data-comorb-wrap="tia"><input type="checkbox" id="comorbTia" /> TIA</label>
+                <label class="check-item" data-comorb-wrap="cardiopatia_ischemica"><input type="checkbox" id="comorbCad" /> Cardiopatia ischemica / pregresso IMA</label>
+                <label class="check-item" data-comorb-wrap="insufficienza_cardiaca"><input type="checkbox" id="comorbHf" /> Insufficienza cardiaca</label>
+                <label class="check-item" data-comorb-wrap="valvulopatia"><input type="checkbox" id="comorbValv" /> Patologia cardiaca valvolare</label>
+                <label class="check-item" data-comorb-wrap="aritmie"><input type="checkbox" id="comorbAritmie" /> Aritmie cardiache (es. FA)</label>
+                <label class="check-item" data-comorb-wrap="vasculopatia_periferica"><input type="checkbox" id="comorbPad" /> Vasculopatia periferica / stenosi carotidea</label>
+              </div>
+
+              <div class="field comorb-other-field">
+                <label for="comorbAltraInput">Altra patologia rilevante (specificare)</label>
+                <span id="comorbAltraHint" class="hint">Facoltativo. Indicare solo il nome della patologia (es. BPCO, insufficienza renale cronica); eventuali dati identificativi vengono rimossi localmente.</span>
+                <input
+                  type="text"
+                  id="comorbAltraInput"
+                  name="comorb_altra"
+                  maxlength="120"
+                  aria-describedby="comorbAltraHint"
+                  placeholder="Es. BPCO, insufficienza renale cronica"
+                />
+                <div id="comorbAltraPiiMsg" class="field-inline-msg" hidden></div>
+              </div>
+            </fieldset>
+
+            <div class="form-grid-3">
+              <div class="field">
+                <label for="classeFarmacoSelect">Classe farmaco insonnia *</label>
+                <select id="classeFarmacoSelect" name="classe_farmaco" required data-error="classeError">
+                  <option value="">Seleziona…</option>
+                  <option value="Benzodiazepine">Benzodiazepine</option>
+                  <option value="Z-drugs">Z-drugs</option>
+                  <option value="Antidepressivi sedativi a basso dosaggio">Antidepressivi sedativi a basso dosaggio</option>
+                  <option value="Antagonisti dei recettori dell'orexina (DORA)">Antagonisti dei recettori dell'orexina (DORA)</option>
+                  <option value="Melatonina RP">Melatonina RP</option>
+                  <option value="Antipsicotici / altri off-label">Antipsicotici / altri off-label</option>
+                </select>
+                <div id="classeError" class="error-msg">Selezionare la classe farmacologica.</div>
+              </div>
+
+              <div class="field">
+                <label for="molecolaInput">Molecola / Principio attivo</label>
+                <input type="text" id="molecolaInput" name="molecola" maxlength="80" placeholder="Es. Zolpidem, Daridorexant" />
+              </div>
+
+              <div class="field" id="durataFieldWrap">
+                <label for="durataInput">Durata terapia (mesi) *</label>
+                <input
+                  type="number"
+                  id="durataInput"
+                  name="durata_mesi"
+                  min="0"
+                  max="600"
+                  required
+                  data-error="durataError"
+                  placeholder="Es. 12"
+                />
+                <div id="durataError" class="error-msg">Inserire la durata in mesi (valore ≥ 0).</div>
+              </div>
             </div>
-          </div>
 
-          <div class="field">
-            <label for="centroInput">Sigla Centro Anonima</label>
-            <span id="centroHint" class="hint">Opzionale (es. PISA-01)</span>
-            <input type="text" id="centroInput" name="centro_anonimo" maxlength="30" aria-describedby="centroHint" placeholder="Es. PISA-01" />
-          </div>
-        </div>
-
-        <div class="submit-bar">
-          <button type="submit" id="submitBtn" class="btn btn-cta">
-            Salva anonimo e genera QR paziente
-          </button>
-          <button type="button" id="resetFormBtn" class="btn btn-ghost">Nuovo paziente</button>
-        </div>
-        <p id="submitFeedback" class="submit-feedback" role="status" aria-live="polite"></p>
-      </form>
+            <div class="submit-bar">
+              <button type="submit" id="saveClinicalBtn" data-next="dashboard" class="btn btn-primary">
+                Salva scheda clinica
+              </button>
+              <button type="submit" id="saveAndQrBtn" data-next="qr" class="btn btn-secondary">
+                Salva e mostra QR paziente
+              </button>
+              <button type="button" id="resetClinicalBtn" class="btn btn-ghost">Azzera campi</button>
+            </div>
+            <p id="submitFeedback" class="status-feedback" role="status" aria-live="polite"></p>
+          </form>
+        </section>
+      </div>
     </section>
   </main>
 
   <!-- DIALOG QR PAZIENTE -->
   <dialog id="qrDialog" closedby="any" aria-labelledby="qrDialogTitle" class="modal-dialog">
     <div class="dialog-head">
-      <h2 id="qrDialogTitle">QR-Code Paziente Pronto</h2>
+      <h1 id="qrDialogTitle">Questionario paziente · QR precompilato</h1>
       <button type="button" class="btn-icon" data-close-dialog="qrDialog" aria-label="Chiudi finestra QR">✕</button>
     </div>
     <div class="dialog-body qr-dialog-body">
       <p class="qr-instruction">
-        Inviti il paziente a inquadrare il QR-code con il proprio smartphone per compilare in autonomia <strong>ISI, VAS e IDSIQ</strong> in forma anonima.
+        Inviti il paziente a inquadrare il codice QR con il proprio smartphone per compilare in forma anonima i questionari <strong>ISI, VAS e IDSIQ</strong>.
       </p>
-      <div class="token-badge">Codice Studio associato: <strong id="qrTokenText">SAT-00000</strong></div>
-      <div id="qrCanvasBox" class="qr-box" aria-label="QR-code precompilato per Google Form"></div>
-      <p id="qrModeNote" class="hint"></p>
+      <div class="token-badge">
+        <span>Codice Studio</span>
+        <strong id="qrTokenText" class="mono tabular-nums">SAT-00000</strong>
+      </div>
+      <div id="qrCanvasBox" class="qr-box" aria-label="QR-code precompilato per il questionario paziente"></div>
       <div class="qr-url-box">
-        <input type="text" id="qrUrlInput" readonly aria-label="URL precompilato del questionario paziente" />
+        <input type="text" id="qrUrlInput" readonly class="mono" aria-label="Link precompilato del questionario paziente" />
         <button type="button" id="copyQrUrlBtn" class="btn btn-secondary">Copia link</button>
         <a id="openQrUrlLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Apri Form</a>
       </div>
     </div>
     <div class="dialog-foot">
-      <button type="button" id="nextPatientBtn" class="btn btn-primary">Chiudi e passa al prossimo paziente</button>
+      <button type="button" id="closeQrFooterBtn" class="btn btn-primary" autofocus>Chiudi</button>
     </div>
-  </dialog>
-
-  <!-- DIALOG IMPOSTAZIONI ENDPOINT UNIPI -->
-  <dialog id="settingsDialog" closedby="any" aria-labelledby="settingsDialogTitle" class="modal-dialog">
-    <form id="settingsForm" novalidate>
-      <div class="dialog-head">
-        <h2 id="settingsDialogTitle">Configurazione Endpoint Google UniPi</h2>
-        <button type="button" class="btn-icon" data-close-dialog="settingsDialog" aria-label="Chiudi impostazioni">✕</button>
-      </div>
-      <div class="dialog-body">
-        <p class="hint">
-          Incolla gli URL generati da <code>Code.gs</code> sul tuo account Google Workspace UniPi. I valori vengono salvati localmente nel browser (<code>localStorage</code>). Se vuoti, l’app funziona in <strong>Modalità Demo Locale</strong>.
-        </p>
-        <div class="field">
-          <label for="webAppUrlInput">WEB_APP_URL (Google Apps Script Web App)</label>
-          <span id="webAppHint" class="hint">Formato: https://script.google.com/macros/s/.../exec</span>
-          <input
-            type="url"
-            id="webAppUrlInput"
-            aria-describedby="webAppHint"
-            data-error="webAppError"
-            placeholder="https://script.google.com/macros/s/.../exec"
-          />
-          <div id="webAppError" class="error-msg">
-            <span role="img" aria-label="Errore">❌</span> Inserire un URL HTTPS valido (o lasciare vuoto per Modalità Demo).
-          </div>
-        </div>
-        <div class="field">
-          <label for="formPrefillInput">FORM_PREFILL_BASE (URL precompilato Google Form)</label>
-          <span id="formPrefillHint" class="hint">Formato: https://docs.google.com/forms/d/e/.../viewform?usp=pp_url&amp;entry.123456=</span>
-          <input
-            type="url"
-            id="formPrefillInput"
-            aria-describedby="formPrefillHint"
-            data-error="formPrefillError"
-            placeholder="https://docs.google.com/forms/d/e/.../viewform?usp=pp_url&entry.123456="
-          />
-          <div id="formPrefillError" class="error-msg">
-            <span role="img" aria-label="Errore">❌</span> Inserire un URL HTTPS valido di Google Forms (o lasciare vuoto per Modalità Demo).
-          </div>
-        </div>
-      </div>
-      <div class="dialog-foot">
-        <button type="button" id="resetSettingsBtn" class="btn btn-ghost">Torna a Demo</button>
-        <button type="submit" class="btn btn-primary">Salva configurazione</button>
-      </div>
-    </form>
   </dialog>
 
   <script src="qrcode.js"></script>

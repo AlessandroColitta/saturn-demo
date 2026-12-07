@@ -1,31 +1,75 @@
 (() => {
   'use strict';
 
-  // Costanti opzionali pre-compilabili prima del deploy su GitHub Pages
-  const DEFAULT_CONFIG = {
-    WEB_APP_URL: '',
-    FORM_PREFILL_BASE: ''
-  };
-  const STORAGE_KEY = 'saturn_demo_config_v1';
+  // Endpoint definitivi preconfigurati (nascosti all'utente clinico)
+  const WEB_APP_URL =
+    'https://script.google.com/macros/s/AKfycbwPcGcE1vF5kUvGRZwIFKFVDGjrgQ2nS_JkthI86rnJI0p8mNdRC-Bl63dC-qWGhIvdJQ/exec';
+  const FORM_PREFILL_BASE =
+    'https://docs.google.com/forms/d/e/1FAIpQLScOHLu4K03TB1fsYbaWjZaARTezm4o4eqeG3ns8wweXZqKa6Q/viewform?usp=pp_url&entry.1661882744=';
+
+  const DEFAULT_CENTER = 'AOU Pisana – Neurologia';
+  const KEY_ACTIVE_CENTER = 'saturn_active_center_v2';
+  const KEY_CODES_CACHE = 'saturn_codes_cache_v2';
+  const KEY_LOCAL_NOTES = 'saturn_local_notes_v1';
 
   const SAMPLE_NOTES = {
     parkinson:
-      'Paziente: Rossi Mario, CF RSSMRA58E14G702X, nato il 14/05/1958, M. Giunge a controllo per Malattia di Parkinson in trattamento con levodopa/carbidopa. Anamnesi: ipertensione arteriosa in terapia con ramipril; nega diabete mellito e dislipidemia. Riferisce insonnia di mantenimento da circa 2 anni, attualmente assume Stilnox 10 mg 1 cp la sera.',
+      'Paziente: Rossi Mario, CF RSSMRA54E14G702X, nato il 14/05/1954, M. Giunge a controllo per Malattia di Parkinson in trattamento con levodopa/carbidopa. Anamnesi: ipertensione arteriosa in ramipril; assume apixaban 5 mg x 2/die; nega diabete mellito e pregressi ictus. Insonnia di mantenimento da 18 mesi, attualmente assume Stilnox 10 mg 1 cp la sera.',
+    stroke:
+      'Sig.ra Verdi Anna, 66 anni, F, tel 3471234567. Esiti di ictus ischemico emisferico destro e stenosi carotidea. Pregresso IMA trattato con PTCA; dislipidemia in terapia con atorvastatina 20 mg. Insonnia cronica: assume Trittico 50 mg la sera da 12 mesi.',
     emicrania:
-      'Sig.ra Bianchi Elena, 44 anni, F, tel 3471234567. Emicrania cronica senza aura in profilassi con erenumab. Familiarità per ipertensione arteriosa (madre); paziente non ipertesa, nega diabete e obesità. Insonnia cronica: avviato Daridorexant 50 mg la sera da 4 mesi con buona tollerabilità.',
+      'Sig.ra Bianchi Elena, 44 anni, F. Emicrania cronica senza aura in profilassi con erenumab. Familiarità per ipertensione arteriosa (madre); paziente non ipertesa, nega diabete, valvulopatie e aritmie. Avviato Daridorexant 50 mg la sera da 4 mesi con buona tollerabilità.',
     sm:
-      'Sesso: F, anni 51. Sclerosi multipla recidivante-remittente (SMRR) in trattamento con ocrelizumab. Dislipidemia in terapia con atorvastatina 20 mg; BMI 32.4. Insonnia iniziale: assume lormetazepan gocce la sera da lungo tempo.'
+      'Sesso: F, anni 51. Sclerosi multipla recidivante-remittente (SMRR) in trattamento con ocrelizumab. Dislipidemia in atorvastatina 20 mg; BMI 32.4. Insonnia iniziale: assume lormetazepan gocce la sera da lungo tempo.'
   };
 
   const el = {
+    headerCenterBar: document.getElementById('headerCenterBar'),
+    activeCenterLabel: document.getElementById('activeCenterLabel'),
+    changeCenterBtn: document.getElementById('changeCenterBtn'),
+
+    viewCenter: document.getElementById('viewCenter'),
+    centerHeading: document.getElementById('centerHeading'),
+    centerForm: document.getElementById('centerForm'),
+    centerSelect: document.getElementById('centerSelect'),
+    newCenterFieldWrap: document.getElementById('newCenterFieldWrap'),
+    newCenterInput: document.getElementById('newCenterInput'),
+    enterCenterBtn: document.getElementById('enterCenterBtn'),
+    centerFeedback: document.getElementById('centerFeedback'),
+
+    viewDashboard: document.getElementById('viewDashboard'),
+    dashboardHeading: document.getElementById('dashboardHeading'),
+    newCodeBtn: document.getElementById('newCodeBtn'),
+    refreshStatusBtn: document.getElementById('refreshStatusBtn'),
+    kpiTotal: document.getElementById('kpiTotal'),
+    kpiQuest: document.getElementById('kpiQuest'),
+    kpiClin: document.getElementById('kpiClin'),
+    lastSyncText: document.getElementById('lastSyncText'),
+    clearLocalNotesBtn: document.getElementById('clearLocalNotesBtn'),
+    codesTableBody: document.getElementById('codesTableBody'),
+    emptyCodesState: document.getElementById('emptyCodesState'),
+    dashboardFeedback: document.getElementById('dashboardFeedback'),
+
+    viewClinical: document.getElementById('viewClinical'),
+    clinicalHeading: document.getElementById('clinicalHeading'),
+    backToDashboardBtn: document.getElementById('backToDashboardBtn'),
+    clinicalStudyId: document.getElementById('clinicalStudyId'),
+    clinicalQuestBadge: document.getElementById('clinicalQuestBadge'),
+    clinicalQrBtn: document.getElementById('clinicalQrBtn'),
+    upsertNoticeBanner: document.getElementById('upsertNoticeBanner'),
+    upsertStudyId: document.getElementById('upsertStudyId'),
+
     visitNoteInput: document.getElementById('visitNoteInput'),
-    extractBtn: document.getElementById('extractBtn'),
-    clearNoteBtn: document.getElementById('clearNoteBtn'),
+    clearVisitNoteBtn: document.getElementById('clearVisitNoteBtn'),
     nlpDiagnostics: document.getElementById('nlpDiagnostics'),
     piiBadge: document.getElementById('piiBadge'),
     drugBadge: document.getElementById('drugBadge'),
     warningsList: document.getElementById('warningsList'),
+    comorbEvidenceList: document.getElementById('comorbEvidenceList'),
     cleanTextPreview: document.getElementById('cleanTextPreview'),
+
+    proxyReviewBanner: document.getElementById('proxyReviewBanner'),
+    proxyReviewDetail: document.getElementById('proxyReviewDetail'),
 
     saturnForm: document.getElementById('saturnForm'),
     etaInput: document.getElementById('etaInput'),
@@ -35,66 +79,128 @@
     comorbDisl: document.getElementById('comorbDisl'),
     comorbDiab: document.getElementById('comorbDiab'),
     comorbObes: document.getElementById('comorbObes'),
+    comorbIctusIsc: document.getElementById('comorbIctusIsc'),
+    comorbIctusEmo: document.getElementById('comorbIctusEmo'),
+    comorbTia: document.getElementById('comorbTia'),
+    comorbCad: document.getElementById('comorbCad'),
+    comorbHf: document.getElementById('comorbHf'),
+    comorbValv: document.getElementById('comorbValv'),
+    comorbAritmie: document.getElementById('comorbAritmie'),
+    comorbPad: document.getElementById('comorbPad'),
+    comorbAltraInput: document.getElementById('comorbAltraInput'),
+    comorbAltraPiiMsg: document.getElementById('comorbAltraPiiMsg'),
     classeFarmacoSelect: document.getElementById('classeFarmacoSelect'),
     molecolaInput: document.getElementById('molecolaInput'),
     durataInput: document.getElementById('durataInput'),
     durataFieldWrap: document.getElementById('durataFieldWrap'),
-    centroInput: document.getElementById('centroInput'),
-    submitBtn: document.getElementById('submitBtn'),
-    resetFormBtn: document.getElementById('resetFormBtn'),
+    saveClinicalBtn: document.getElementById('saveClinicalBtn'),
+    saveAndQrBtn: document.getElementById('saveAndQrBtn'),
+    resetClinicalBtn: document.getElementById('resetClinicalBtn'),
     submitFeedback: document.getElementById('submitFeedback'),
-
-    backendStatusPill: document.getElementById('backendStatusPill'),
-    openSettingsBtn: document.getElementById('openSettingsBtn'),
-    settingsDialog: document.getElementById('settingsDialog'),
-    settingsForm: document.getElementById('settingsForm'),
-    webAppUrlInput: document.getElementById('webAppUrlInput'),
-    formPrefillInput: document.getElementById('formPrefillInput'),
-    resetSettingsBtn: document.getElementById('resetSettingsBtn'),
 
     qrDialog: document.getElementById('qrDialog'),
     qrTokenText: document.getElementById('qrTokenText'),
     qrCanvasBox: document.getElementById('qrCanvasBox'),
-    qrModeNote: document.getElementById('qrModeNote'),
     qrUrlInput: document.getElementById('qrUrlInput'),
     copyQrUrlBtn: document.getElementById('copyQrUrlBtn'),
     openQrUrlLink: document.getElementById('openQrUrlLink'),
-    nextPatientBtn: document.getElementById('nextPatientBtn')
+    closeQrFooterBtn: document.getElementById('closeQrFooterBtn')
   };
 
-  let insertionMode = 'Manuale';
+  const state = {
+    view: 'center',
+    centers: [DEFAULT_CENTER],
+    activeCenter: '',
+    filter: 'all',
+    codes: [],
+    activeStudyId: '',
+    insertionMode: 'Manuale',
+    submitNextAction: 'dashboard',
+    noteErrors: {} // { [studyId]: { severity, msg } }
+  };
 
-  // --- Gestione configurazione (localStorage + DEFAULT_CONFIG) ---
-  function loadConfig() {
+  /* =========================================================================
+   * PERSISTENZA LOCALE (Centro, Cache Codici, Note Locali)
+   * ======================================================================= */
+
+  function readJsonStorage(key, fallback) {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        return {
-          WEB_APP_URL: parsed.WEB_APP_URL || DEFAULT_CONFIG.WEB_APP_URL,
-          FORM_PREFILL_BASE: parsed.FORM_PREFILL_BASE || DEFAULT_CONFIG.FORM_PREFILL_BASE
-        };
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function writeJsonStorage(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch (_) {}
+  }
+
+  function getCachedCodesForCenter(centerName) {
+    const all = readJsonStorage(KEY_CODES_CACHE, {});
+    const list = all[centerName];
+    return Array.isArray(list) ? list : [];
+  }
+
+  function saveCachedCodesForCenter(centerName, list) {
+    const all = readJsonStorage(KEY_CODES_CACHE, {});
+    all[centerName] = list;
+    writeJsonStorage(KEY_CODES_CACHE, all);
+  }
+
+  function getLocalNotesMap() {
+    return readJsonStorage(KEY_LOCAL_NOTES, {});
+  }
+
+  function setLocalNote(studyId, text) {
+    const notes = getLocalNotesMap();
+    const cleaned = String(text || '').trim();
+    if (!cleaned) {
+      delete notes[studyId];
+    } else {
+      notes[studyId] = cleaned;
+    }
+    writeJsonStorage(KEY_LOCAL_NOTES, notes);
+  }
+
+  function deleteLocalNote(studyId) {
+    const notes = getLocalNotesMap();
+    if (Object.prototype.hasOwnProperty.call(notes, studyId)) {
+      delete notes[studyId];
+      writeJsonStorage(KEY_LOCAL_NOTES, notes);
+    }
+  }
+
+  function pruneCompletedNotes(codesList) {
+    const notes = getLocalNotesMap();
+    let changed = false;
+    codesList.forEach((c) => {
+      if (c.has_clinical && c.has_questionnaire && Object.prototype.hasOwnProperty.call(notes, c.study_id)) {
+        delete notes[c.study_id];
+        delete state.noteErrors[c.study_id];
+        changed = true;
       }
-    } catch (_) {}
-    return { ...DEFAULT_CONFIG };
+    });
+    if (changed) {
+      writeJsonStorage(KEY_LOCAL_NOTES, notes);
+    }
   }
 
-  function saveConfig(cfg) {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
-    } catch (_) {}
-    refreshBackendBadge();
+  function clearCenterLocalNotes() {
+    const notes = getLocalNotesMap();
+    state.codes.forEach((c) => {
+      delete notes[c.study_id];
+      delete state.noteErrors[c.study_id];
+    });
+    writeJsonStorage(KEY_LOCAL_NOTES, notes);
   }
 
-  function refreshBackendBadge() {
-    const cfg = loadConfig();
-    const isLive = Boolean(cfg.WEB_APP_URL && cfg.FORM_PREFILL_BASE);
-    el.backendStatusPill.textContent = isLive ? 'Collegato a Google UniPi' : 'Modalità Demo Locale';
-    el.backendStatusPill.classList.toggle('status-live', isLive);
-    el.backendStatusPill.classList.toggle('status-demo', !isLive);
-  }
+  /* =========================================================================
+   * MODERN WEB GUIDANCE: ARIA + :user-invalid, Dialog Exit & Light-Dismiss
+   * ======================================================================= */
 
-  // --- Modern Web Guidance: ARIA + :user-invalid sync & fallback ---
   const linkError = (node, shown) => {
     const errorId = node.dataset?.error;
     if (!errorId) return;
@@ -113,14 +219,7 @@
   let announceTimer;
   let announcedField;
 
-  const spokenText = (node) => {
-    const copy = node.cloneNode(true);
-    copy.querySelectorAll('[aria-hidden="true"]').forEach((n) => n.remove());
-    copy.querySelectorAll('[role="img"][aria-label]').forEach((n) =>
-      n.replaceWith(`${n.getAttribute('aria-label')}: `)
-    );
-    return copy.textContent.replace(/\s+/g, ' ').trim();
-  };
+  const spokenText = (node) => node.textContent.replace(/\s+/g, ' ').trim();
 
   const announceError = (field) => {
     const error = document.getElementById(field.dataset.error);
@@ -131,7 +230,7 @@
     announcedField = field;
     announceTimer = setTimeout(() => {
       announcer.textContent = label + spokenText(error);
-    }, 500);
+    }, 450);
   };
 
   const supportsUserInvalid = CSS.supports('selector(:user-invalid)');
@@ -172,8 +271,6 @@
     field.classList.toggle('user-valid-fallback', ok);
     syncAria(field, !ok);
   };
-
-  document.querySelectorAll('input, select, textarea').forEach((node) => syncAria(node));
 
   document.addEventListener(
     'blur',
@@ -246,101 +343,256 @@
     true
   );
 
-  // --- Modern Web Guidance: Dialog light-dismiss fallback for Safari ---
-  document.querySelectorAll('dialog').forEach((dlg) => {
-    if (!('closedBy' in HTMLDialogElement.prototype)) {
-      dlg.addEventListener('click', (event) => {
-        if (event.target !== dlg) return;
-        const rect = dlg.getBoundingClientRect();
-        const inside =
-          rect.top <= event.clientY &&
-          event.clientY <= rect.top + rect.height &&
-          rect.left <= event.clientX &&
-          event.clientX <= rect.left + rect.width;
-        if (!inside) dlg.close();
-      });
+  // Top-layer dialog exit fallback (Firefox/Safari) + light-dismiss fallback (Safari)
+  let supportsDisplayTransition;
+  function canTransitionDisplay() {
+    if (supportsDisplayTransition !== undefined) return supportsDisplayTransition;
+    if (!window.CSS?.supports?.('transition-behavior', 'allow-discrete') || !document.body) {
+      return false;
+    }
+    const probe = document.createElement('div');
+    probe.style.cssText = 'transition: display 1s allow-discrete !important; display: block;';
+    document.body.appendChild(probe);
+    getComputedStyle(probe).display;
+    probe.style.display = 'none';
+    supportsDisplayTransition = getComputedStyle(probe).display === 'block';
+    probe.remove();
+    return supportsDisplayTransition;
+  }
+
+  function supportsTopLayerExit() {
+    return window.CSS?.supports?.('overlay', 'auto') && canTransitionDisplay();
+  }
+
+  async function closeDialogSmooth(dlg) {
+    if (!dlg || !dlg.open) return;
+    if (!supportsTopLayerExit()) {
+      dlg.setAttribute('data-closing', '');
+      const anims = dlg.getAnimations ? dlg.getAnimations({ subtree: true }) : [];
+      if (anims.length > 0) {
+        await Promise.race([
+          Promise.allSettled(anims.map((a) => a.finished)),
+          new Promise((r) => setTimeout(r, 400))
+        ]);
+      }
+      if (!dlg.hasAttribute('data-closing')) return;
+      dlg.removeAttribute('data-closing');
+    }
+    dlg.close();
+  }
+
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    const isOutside = (e, dlg) => {
+      const r = dlg.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    let pressedOutside = false;
+    el.qrDialog.addEventListener('pointerdown', (e) => {
+      pressedOutside = isOutside(e, el.qrDialog);
+    });
+    el.qrDialog.addEventListener('pointerup', (e) => {
+      if (pressedOutside && isOutside(e, el.qrDialog)) closeDialogSmooth(el.qrDialog);
+    });
+  }
+
+  el.qrDialog.addEventListener('cancel', (e) => {
+    if (!supportsTopLayerExit()) {
+      e.preventDefault();
+      closeDialogSmooth(el.qrDialog);
     }
   });
 
   document.querySelectorAll('[data-close-dialog]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const target = document.getElementById(btn.dataset.closeDialog);
-      if (target) target.close();
+      if (target) closeDialogSmooth(target);
     });
   });
 
-  // --- Estrazione NLP locale ---
-  function runLocalExtraction() {
-    const raw = el.visitNoteInput.value;
-    const res = window.SaturnNLP.analyzeVisitNote(raw);
+  el.closeQrFooterBtn.addEventListener('click', () => closeDialogSmooth(el.qrDialog));
 
-    if (!res.cleanText) {
-      el.nlpDiagnostics.hidden = true;
+  /* =========================================================================
+   * API BACKEND GOOGLE APPS SCRIPT
+   * ======================================================================= */
+
+  async function apiGet(params) {
+    const url = new URL(WEB_APP_URL);
+    Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, String(v)));
+    const resp = await fetch(url.toString(), { method: 'GET' });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const json = await resp.json();
+    if (!json.ok) throw new Error(json.error || 'Risposta non valida dal backend');
+    return json;
+  }
+
+  async function apiPost(payload) {
+    const resp = await fetch(WEB_APP_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const json = await resp.json();
+    if (!json.ok) throw new Error(json.error || 'Risposta non valida dal backend');
+    return json;
+  }
+
+  /* =========================================================================
+   * NAVIGAZIONE FRA LE 3 VISTE (View Transitions + Focus Routing)
+   * ======================================================================= */
+
+  function clearRamVisitNote() {
+    el.visitNoteInput.value = '';
+    el.nlpDiagnostics.hidden = true;
+    el.warningsList.innerHTML = '';
+    el.comorbEvidenceList.innerHTML = '';
+    el.cleanTextPreview.textContent = '';
+    hideProxyReviewBanner();
+  }
+
+  function applyViewDOM(viewName) {
+    state.view = viewName;
+    el.viewCenter.hidden = viewName !== 'center';
+    el.viewDashboard.hidden = viewName !== 'dashboard';
+    el.viewClinical.hidden = viewName !== 'clinical';
+    el.headerCenterBar.hidden = viewName === 'center' || !state.activeCenter;
+    el.activeCenterLabel.textContent = state.activeCenter;
+
+    if (viewName !== 'clinical') {
+      clearRamVisitNote();
+    }
+  }
+
+  function focusViewHeading(viewName) {
+    const target =
+      viewName === 'center'
+        ? el.centerHeading
+        : viewName === 'dashboard'
+          ? el.dashboardHeading
+          : el.clinicalHeading;
+    target?.focus();
+  }
+
+  function switchView(viewName) {
+    if (!document.startViewTransition) {
+      applyViewDOM(viewName);
+      focusViewHeading(viewName);
+      return;
+    }
+    const transition = document.startViewTransition(() => {
+      applyViewDOM(viewName);
+    });
+    transition.finished.finally(() => {
+      focusViewHeading(viewName);
+    });
+  }
+
+  /* =========================================================================
+   * VISTA 0: SELEZIONE CENTRO
+   * ======================================================================= */
+
+  function renderCenterOptions(selectedValue) {
+    el.centerSelect.innerHTML = '';
+    const placeholderOpt = document.createElement('option');
+    placeholderOpt.value = '';
+    placeholderOpt.textContent = 'Seleziona il centro…';
+    el.centerSelect.appendChild(placeholderOpt);
+
+    state.centers.forEach((name) => {
+      const opt = document.createElement('option');
+      opt.value = name;
+      opt.textContent = name;
+      el.centerSelect.appendChild(opt);
+    });
+
+    const addOpt = document.createElement('option');
+    addOpt.value = '__new__';
+    addOpt.textContent = '+ Aggiungi nuovo centro…';
+    el.centerSelect.appendChild(addOpt);
+
+    if (selectedValue && state.centers.includes(selectedValue)) {
+      el.centerSelect.value = selectedValue;
+    } else if (state.centers.length === 1) {
+      el.centerSelect.value = state.centers[0];
+    }
+    el.newCenterFieldWrap.hidden = el.centerSelect.value !== '__new__';
+  }
+
+  async function loadCentersFromBackend() {
+    el.centerFeedback.classList.remove('is-error');
+    el.centerFeedback.textContent = 'Caricamento elenco centri…';
+    try {
+      const data = await apiGet({ action: 'centers' });
+      if (Array.isArray(data.centers) && data.centers.length > 0) {
+        state.centers = data.centers;
+      }
+      el.centerFeedback.textContent = '';
+    } catch (_) {
+      el.centerFeedback.textContent = 'Elenco remoto temporaneamente non raggiungibile; disponibile selezione locale.';
+    }
+    renderCenterOptions(state.activeCenter);
+  }
+
+  el.centerSelect.addEventListener('change', () => {
+    const isNew = el.centerSelect.value === '__new__';
+    el.newCenterFieldWrap.hidden = !isNew;
+    el.newCenterInput.required = isNew;
+    if (isNew) el.newCenterInput.focus();
+  });
+
+  el.centerForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    el.centerFeedback.classList.remove('is-error');
+
+    const chosen = el.centerSelect.value;
+    if (!chosen) {
+      el.centerSelect.reportValidity();
+      el.centerSelect.focus();
       return;
     }
 
-    insertionMode = 'NLP_Locale';
-    el.etaInput.value = res.eta !== null ? String(res.eta) : '';
-    el.sessoSelect.value = res.sesso || '';
-    el.neuroSelect.value = res.categoria_neurologica || '';
-    el.comorbIpt.checked = Boolean(res.comorb_ipertensione);
-    el.comorbDisl.checked = Boolean(res.comorb_dislipidemia);
-    el.comorbDiab.checked = Boolean(res.comorb_diabete);
-    el.comorbObes.checked = Boolean(res.comorb_obesita);
-    el.classeFarmacoSelect.value = res.classe_farmaco || '';
-    el.molecolaInput.value = res.molecola || '';
-    el.durataInput.value = res.durata_mesi !== null ? String(res.durata_mesi) : '';
+    let finalCenter = chosen;
+    if (chosen === '__new__') {
+      const customName = el.newCenterInput.value.replace(/\s+/g, ' ').trim();
+      if (customName.length < 2) {
+        el.newCenterInput.setCustomValidity('Inserire almeno 2 caratteri.');
+        el.newCenterInput.reportValidity();
+        el.newCenterInput.focus();
+        return;
+      }
+      el.newCenterInput.setCustomValidity('');
+      el.enterCenterBtn.disabled = true;
+      el.centerFeedback.textContent = 'Registrazione del centro in corso…';
+      try {
+        const res = await apiPost({ action: 'add_center', centro_nome: customName });
+        finalCenter = res.centro_nome || customName;
+        if (Array.isArray(res.centers)) state.centers = res.centers;
+      } catch (_) {
+        finalCenter = customName;
+        if (!state.centers.includes(finalCenter)) {
+          state.centers.push(finalCenter);
+        }
+      } finally {
+        el.enterCenterBtn.disabled = false;
+      }
+    }
 
-    // Evidenzia in giallo se la durata non è stata quantificata
-    el.durataFieldWrap.classList.toggle('field-confirm', res.durata_mesi === null);
-
-    el.piiBadge.textContent = `${res.piiStrippedCount} PII rimossi localmente`;
-    el.drugBadge.textContent = res.molecola
-      ? `Farmaco: ${res.molecola} (${res.diagnostics.drugMatchType})`
-      : 'Farmaco: non rilevato';
-
-    el.warningsList.innerHTML = '';
-    res.warnings.forEach((w) => {
-      const div = document.createElement('div');
-      div.textContent = `⚠ ${w}`;
-      el.warningsList.appendChild(div);
-    });
-
-    el.cleanTextPreview.textContent = res.cleanText;
-    el.nlpDiagnostics.hidden = false;
-  }
-
-  let debounceTimer;
-  el.visitNoteInput.addEventListener('input', () => {
-    clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(runLocalExtraction, 180);
-  });
-  el.extractBtn.addEventListener('click', runLocalExtraction);
-
-  document.querySelectorAll('[data-preset]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const key = btn.dataset.preset;
-      el.visitNoteInput.value = SAMPLE_NOTES[key] || '';
-      runLocalExtraction();
-    });
+    state.activeCenter = finalCenter;
+    writeJsonStorage(KEY_ACTIVE_CENTER, finalCenter);
+    el.newCenterInput.value = '';
+    el.centerFeedback.textContent = '';
+    enterDashboardForActiveCenter();
   });
 
-  function resetAll() {
-    el.visitNoteInput.value = '';
-    el.nlpDiagnostics.hidden = true;
-    el.durataFieldWrap.classList.remove('field-confirm');
-    el.saturnForm.reset();
-    el.submitFeedback.textContent = '';
-    insertionMode = 'Manuale';
-  }
-
-  el.clearNoteBtn.addEventListener('click', () => {
-    el.visitNoteInput.value = '';
-    el.nlpDiagnostics.hidden = true;
+  el.changeCenterBtn.addEventListener('click', () => {
+    switchView('center');
+    loadCentersFromBackend();
   });
-  el.resetFormBtn.addEventListener('click', resetAll);
 
-  // --- Generazione Token anonimo SAT-XXXXX con crypto.getRandomValues ---
+  /* =========================================================================
+   * VISTA 1: DASHBOARD CODICI DEL CENTRO
+   * ======================================================================= */
+
   function generateStudyToken() {
     const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     const bytes = new Uint8Array(5);
@@ -352,18 +604,585 @@
     return `SAT-${code}`;
   }
 
-  // --- Rendering QR offline (qrcode-generator) ---
-  function renderQrAndOpenDialog(studyId, formPrefillBase, isDemoMode) {
-    const targetUrl = formPrefillBase
-      ? `${formPrefillBase}${encodeURIComponent(studyId)}`
-      : `https://docs.google.com/forms/d/e/DEMO-SATURN-FORM/viewform?usp=pp_url&entry.000000=${encodeURIComponent(studyId)}`;
+  function formatCreatedTime(isoStr) {
+    if (!isoStr) return '—';
+    const d = new Date(isoStr);
+    if (Number.isNaN(d.getTime())) return String(isoStr).slice(0, 16);
+    const now = new Date();
+    const sameDay =
+      d.getFullYear() === now.getFullYear() &&
+      d.getMonth() === now.getMonth() &&
+      d.getDate() === now.getDate();
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mm = String(d.getMinutes()).padStart(2, '0');
+    if (sameDay) return `Oggi, ${hh}:${mm}`;
+    const dd = String(d.getDate()).padStart(2, '0');
+    const mo = String(d.getMonth() + 1).padStart(2, '0');
+    return `${dd}/${mo}, ${hh}:${mm}`;
+  }
 
+  function formatNowHHMM() {
+    const now = new Date();
+    return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  }
+
+  function mergeBackendCodes(remoteCodes) {
+    const byId = new Map();
+    // 1. Inserisci codici remoti come fonte di verità sullo stato server
+    remoteCodes.forEach((rc) => {
+      byId.set(rc.study_id, {
+        study_id: rc.study_id,
+        created_at: rc.created_at || '',
+        has_clinical: Boolean(rc.has_clinical),
+        has_questionnaire: Boolean(rc.has_questionnaire),
+        pendingSync: false
+      });
+    });
+
+    // 2. Preserva eventuali codici locali ancora in attesa di sync
+    const localCached = getCachedCodesForCenter(state.activeCenter);
+    localCached.forEach((lc) => {
+      if (!byId.has(lc.study_id)) {
+        byId.set(lc.study_id, {
+          study_id: lc.study_id,
+          created_at: lc.created_at || '',
+          has_clinical: Boolean(lc.has_clinical),
+          has_questionnaire: Boolean(lc.has_questionnaire),
+          pendingSync: Boolean(lc.pendingSync)
+        });
+      }
+    });
+
+    const merged = Array.from(byId.values()).sort((a, b) =>
+      String(b.created_at || '').localeCompare(String(a.created_at || ''))
+    );
+
+    state.codes = merged;
+    saveCachedCodesForCenter(state.activeCenter, merged);
+    pruneCompletedNotes(merged);
+  }
+
+  async function retryPendingSyncCodes() {
+    const pending = state.codes.filter((c) => c.pendingSync);
+    for (const item of pending) {
+      try {
+        await apiPost({
+          action: 'register_code',
+          study_id: item.study_id,
+          centro_nome: state.activeCenter,
+          created_at: item.created_at
+        });
+        item.pendingSync = false;
+      } catch (_) {
+        // Ritenterà al prossimo aggiornamento
+      }
+    }
+    if (pending.length > 0) {
+      saveCachedCodesForCenter(state.activeCenter, state.codes);
+    }
+  }
+
+  async function syncDashboardStatus() {
+    if (!state.activeCenter) return;
+    el.refreshStatusBtn.disabled = true;
+    el.dashboardFeedback.classList.remove('is-error');
+    el.lastSyncText.textContent = 'Aggiornamento stato in corso…';
+
+    try {
+      await retryPendingSyncCodes();
+      const data = await apiGet({ action: 'status', centro: state.activeCenter });
+      mergeBackendCodes(Array.isArray(data.codes) ? data.codes : []);
+      el.lastSyncText.textContent = `Ultimo aggiornamento: ${formatNowHHMM()}`;
+      el.dashboardFeedback.textContent = '';
+    } catch (err) {
+      el.lastSyncText.textContent = 'Dati locali in cache (sincronizzazione non riuscita)';
+      el.dashboardFeedback.classList.add('is-error');
+      el.dashboardFeedback.textContent = `Impossibile aggiornare lo stato dal server: ${err.message}.`;
+    } finally {
+      el.refreshStatusBtn.disabled = false;
+      renderDashboard();
+    }
+  }
+
+  function renderDashboard() {
+    el.kpiTotal.textContent = String(state.codes.length);
+    el.kpiQuest.textContent = String(state.codes.filter((c) => c.has_questionnaire).length);
+    el.kpiClin.textContent = String(state.codes.filter((c) => c.has_clinical).length);
+
+    const filtered = state.codes.filter((c) => {
+      if (state.filter === 'pending') return !(c.has_clinical && c.has_questionnaire);
+      if (state.filter === 'done') return c.has_clinical && c.has_questionnaire;
+      return true;
+    });
+
+    const notesMap = getLocalNotesMap();
+    el.codesTableBody.innerHTML = '';
+    el.emptyCodesState.hidden = filtered.length > 0;
+
+    filtered.forEach((item) => {
+      const tr = document.createElement('tr');
+
+      // Col 1: Codice + orario
+      const th = document.createElement('th');
+      th.scope = 'row';
+      const codeDiv = document.createElement('div');
+      codeDiv.className = 'code-id mono tabular-nums';
+      codeDiv.textContent = item.study_id;
+      if (item.pendingSync) {
+        const syncSpan = document.createElement('span');
+        syncSpan.className = 'sync-dot';
+        syncSpan.textContent = 'in sincronizzazione';
+        codeDiv.appendChild(syncSpan);
+      }
+      const timeDiv = document.createElement('div');
+      timeDiv.className = 'code-time tabular-nums';
+      timeDiv.textContent = formatCreatedTime(item.created_at);
+      th.append(codeDiv, timeDiv);
+
+      // Col 2: Stato Questionario
+      const tdQuest = document.createElement('td');
+      const qBadge = document.createElement('span');
+      qBadge.className = `status-badge ${item.has_questionnaire ? 'status-done' : 'status-pending'}`;
+      qBadge.textContent = item.has_questionnaire ? 'Compilato' : 'In attesa';
+      tdQuest.appendChild(qBadge);
+
+      // Col 3: Stato Scheda Clinica
+      const tdClin = document.createElement('td');
+      const cBadge = document.createElement('span');
+      cBadge.className = `status-badge ${item.has_clinical ? 'status-done' : 'status-pending'}`;
+      cBadge.textContent = item.has_clinical ? 'Inviata' : 'Da compilare';
+      tdClin.appendChild(cBadge);
+
+      // Col 4: Note locali con guard PII
+      const tdNote = document.createElement('td');
+      tdNote.className = 'note-cell';
+      const noteInput = document.createElement('input');
+      noteInput.type = 'text';
+      noteInput.className = 'note-input';
+      noteInput.maxLength = 80;
+      noteInput.dataset.noteStudyId = item.study_id;
+      noteInput.setAttribute('aria-label', `Promemoria locale per ${item.study_id}`);
+      noteInput.placeholder = 'Es. Slot 1 – 09:30';
+      noteInput.value = notesMap[item.study_id] || '';
+
+      const errState = state.noteErrors[item.study_id];
+      if (errState?.severity === 'block') noteInput.classList.add('is-block');
+      else if (errState?.severity === 'warn') noteInput.classList.add('is-warn');
+
+      tdNote.appendChild(noteInput);
+      if (errState?.msg) {
+        const fb = document.createElement('div');
+        fb.className = `note-feedback ${errState.severity === 'block' ? 'is-block' : 'is-warn'}`;
+        fb.textContent = errState.msg;
+        tdNote.appendChild(fb);
+      }
+
+      // Col 5: Azioni
+      const tdAct = document.createElement('td');
+      tdAct.className = 'cell-actions';
+      const actWrap = document.createElement('div');
+      actWrap.className = 'row-actions';
+
+      const qrBtn = document.createElement('button');
+      qrBtn.type = 'button';
+      qrBtn.className = 'btn btn-secondary btn-sm';
+      qrBtn.dataset.openQr = item.study_id;
+      qrBtn.textContent = 'QR / Link';
+
+      const clinBtn = document.createElement('button');
+      clinBtn.type = 'button';
+      clinBtn.className = `btn btn-sm ${item.has_clinical ? 'btn-secondary' : 'btn-primary'}`;
+      clinBtn.dataset.openClinical = item.study_id;
+      clinBtn.textContent = item.has_clinical ? 'Aggiorna scheda' : 'Compila scheda';
+
+      actWrap.append(qrBtn, clinBtn);
+      tdAct.appendChild(actWrap);
+
+      tr.append(th, tdQuest, tdClin, tdNote, tdAct);
+      el.codesTableBody.appendChild(tr);
+    });
+  }
+
+  function enterDashboardForActiveCenter() {
+    state.codes = getCachedCodesForCenter(state.activeCenter);
+    pruneCompletedNotes(state.codes);
+    renderDashboard();
+    switchView('dashboard');
+    syncDashboardStatus();
+  }
+
+  el.newCodeBtn.addEventListener('click', async () => {
+    if (!state.activeCenter) return;
+    const studyId = generateStudyToken();
+    const createdAt = new Date().toISOString();
+
+    const newItem = {
+      study_id: studyId,
+      created_at: createdAt,
+      has_clinical: false,
+      has_questionnaire: false,
+      pendingSync: true
+    };
+
+    state.codes.unshift(newItem);
+    saveCachedCodesForCenter(state.activeCenter, state.codes);
+    renderDashboard();
+
+    el.dashboardFeedback.classList.remove('is-error');
+    el.dashboardFeedback.textContent = `Codice ${studyId} generato.`;
+
+    try {
+      await apiPost({
+        action: 'register_code',
+        study_id: studyId,
+        centro_nome: state.activeCenter,
+        created_at: createdAt
+      });
+      newItem.pendingSync = false;
+      saveCachedCodesForCenter(state.activeCenter, state.codes);
+      renderDashboard();
+    } catch (_) {
+      el.dashboardFeedback.textContent = `Codice ${studyId} salvato localmente; verrà sincronizzato al prossimo aggiornamento.`;
+    }
+  });
+
+  el.refreshStatusBtn.addEventListener('click', syncDashboardStatus);
+
+  el.clearLocalNotesBtn.addEventListener('click', () => {
+    clearCenterLocalNotes();
+    renderDashboard();
+    el.dashboardFeedback.classList.remove('is-error');
+    el.dashboardFeedback.textContent = 'Note locali rimosse da questo browser.';
+  });
+
+  document.querySelectorAll('.filter-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.filter = btn.dataset.filter;
+      document.querySelectorAll('.filter-btn').forEach((b) => {
+        b.classList.toggle('is-active', b.dataset.filter === state.filter);
+      });
+      renderDashboard();
+    });
+  });
+
+  el.codesTableBody.addEventListener('click', (e) => {
+    const qrBtn = e.target.closest('[data-open-qr]');
+    if (qrBtn) {
+      openQrDialog(qrBtn.dataset.openQr);
+      return;
+    }
+    const clinBtn = e.target.closest('[data-open-clinical]');
+    if (clinBtn) {
+      openClinicalViewForCode(clinBtn.dataset.openClinical);
+    }
+  });
+
+  el.codesTableBody.addEventListener('change', (e) => {
+    const input = e.target.closest('[data-note-study-id]');
+    if (!input) return;
+    const sid = input.dataset.noteStudyId;
+    const val = input.value;
+    const pii = window.SaturnNLP.detectPiiInMemo(val);
+
+    if (pii.severity === 'block') {
+      state.noteErrors[sid] = {
+        severity: 'block',
+        msg: `Bloccato: ${pii.reasons.join('; ')}. Non inserire dati identificativi.`
+      };
+      deleteLocalNote(sid);
+    } else if (pii.severity === 'warn') {
+      state.noteErrors[sid] = {
+        severity: 'warn',
+        msg: pii.reasons[0]
+      };
+      setLocalNote(sid, val);
+    } else {
+      delete state.noteErrors[sid];
+      setLocalNote(sid, val);
+    }
+    renderDashboard();
+  });
+
+  /* =========================================================================
+   * VISTA 2: SCHEDA CLINICA & NLP LOCALE
+   * ======================================================================= */
+
+  function hideProxyReviewBanner() {
+    el.proxyReviewBanner.hidden = true;
+    el.proxyReviewDetail.textContent = '';
+    document.querySelectorAll('[data-comorb-wrap]').forEach((node) => {
+      node.classList.remove('is-proxy-flagged');
+    });
+  }
+
+  function showProxyReviewBanner(proxyList) {
+    hideProxyReviewBanner();
+    if (!Array.isArray(proxyList) || proxyList.length === 0) return;
+
+    const itemsText = proxyList.map((p) => `${p.label} (da «${p.matchedTerm}»)`);
+    el.proxyReviewDetail.textContent =
+      `Le seguenti comorbidità sono state precompilate solo tramite terapia farmacologica: ${itemsText.join('; ')}. Verificare e confermare prima del salvataggio.`;
+    el.proxyReviewBanner.hidden = false;
+
+    proxyList.forEach((p) => {
+      const wrap = document.querySelector(`[data-comorb-wrap="${p.key}"]`);
+      if (wrap) wrap.classList.add('is-proxy-flagged');
+    });
+  }
+
+  function resetClinicalFormFields() {
+    el.saturnForm.reset();
+    el.durataFieldWrap.classList.remove('field-confirm');
+    el.comorbAltraPiiMsg.hidden = true;
+    el.comorbAltraPiiMsg.textContent = '';
+    el.submitFeedback.textContent = '';
+    el.submitFeedback.classList.remove('is-error');
+    hideProxyReviewBanner();
+    state.insertionMode = 'Manuale';
+  }
+
+  function openClinicalViewForCode(studyId) {
+    state.activeStudyId = studyId;
+    const rec = state.codes.find((c) => c.study_id === studyId);
+
+    clearRamVisitNote();
+    resetClinicalFormFields();
+
+    el.clinicalStudyId.textContent = studyId;
+    const questDone = Boolean(rec && rec.has_questionnaire);
+    el.clinicalQuestBadge.textContent = questDone ? 'Questionario: Compilato' : 'Questionario: In attesa';
+    el.clinicalQuestBadge.className = `status-badge ${questDone ? 'status-done' : 'status-pending'}`;
+
+    const alreadySubmitted = Boolean(rec && rec.has_clinical);
+    el.upsertNoticeBanner.hidden = !alreadySubmitted;
+    el.upsertStudyId.textContent = studyId;
+
+    switchView('clinical');
+  }
+
+  el.backToDashboardBtn.addEventListener('click', () => {
+    switchView('dashboard');
+    renderDashboard();
+  });
+
+  el.clinicalQrBtn.addEventListener('click', () => {
+    if (state.activeStudyId) openQrDialog(state.activeStudyId);
+  });
+
+  function runLocalExtraction() {
+    const raw = el.visitNoteInput.value;
+    const res = window.SaturnNLP.analyzeVisitNote(raw);
+
+    if (!res.cleanText) {
+      el.nlpDiagnostics.hidden = true;
+      hideProxyReviewBanner();
+      return;
+    }
+
+    state.insertionMode = 'NLP_Locale';
+    el.etaInput.value = res.eta !== null ? String(res.eta) : '';
+    el.sessoSelect.value = res.sesso || '';
+    el.neuroSelect.value = res.categoria_neurologica || '';
+
+    el.comorbIpt.checked = Boolean(res.comorb_ipertensione);
+    el.comorbDisl.checked = Boolean(res.comorb_dislipidemia);
+    el.comorbDiab.checked = Boolean(res.comorb_diabete);
+    el.comorbObes.checked = Boolean(res.comorb_obesita);
+    el.comorbIctusIsc.checked = Boolean(res.comorb_ictus_ischemico);
+    el.comorbIctusEmo.checked = Boolean(res.comorb_ictus_emorragico);
+    el.comorbTia.checked = Boolean(res.comorb_tia);
+    el.comorbCad.checked = Boolean(res.comorb_cardiopatia_ischemica);
+    el.comorbHf.checked = Boolean(res.comorb_insufficienza_cardiaca);
+    el.comorbValv.checked = Boolean(res.comorb_valvulopatia);
+    el.comorbAritmie.checked = Boolean(res.comorb_aritmie);
+    el.comorbPad.checked = Boolean(res.comorb_vasculopatia_periferica);
+
+    el.classeFarmacoSelect.value = res.classe_farmaco || '';
+    el.molecolaInput.value = res.molecola || '';
+    el.durataInput.value = res.durata_mesi !== null ? String(res.durata_mesi) : '';
+    el.durataFieldWrap.classList.toggle('field-confirm', res.durata_mesi === null);
+
+    // Banner dedicato se almeno una comorbidità è dedotta da proxy farmacologico
+    showProxyReviewBanner(res.diagnostics.proxyInferred || []);
+
+    el.piiBadge.textContent = `${res.piiStrippedCount} identificativi rimossi localmente`;
+    el.drugBadge.textContent = res.molecola
+      ? `Farmaco: ${res.molecola} (${res.diagnostics.drugMatchType})`
+      : 'Farmaco: non rilevato';
+
+    el.warningsList.innerHTML = '';
+    res.warnings.forEach((w) => {
+      const div = document.createElement('div');
+      div.textContent = `• ${w}`;
+      el.warningsList.appendChild(div);
+    });
+
+    el.comorbEvidenceList.innerHTML = '';
+    (res.diagnostics.comorbEvidence || []).forEach((ev) => {
+      const span = document.createElement('span');
+      span.className = 'evidence-tag';
+      span.textContent = ev;
+      el.comorbEvidenceList.appendChild(span);
+    });
+
+    el.cleanTextPreview.textContent = res.cleanText;
+    el.nlpDiagnostics.hidden = false;
+  }
+
+  let debounceTimer;
+  el.visitNoteInput.addEventListener('input', () => {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(runLocalExtraction, 180);
+  });
+
+  el.clearVisitNoteBtn.addEventListener('click', () => {
+    clearRamVisitNote();
+  });
+
+  document.querySelectorAll('[data-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      el.visitNoteInput.value = SAMPLE_NOTES[btn.dataset.preset] || '';
+      runLocalExtraction();
+    });
+  });
+
+  el.resetClinicalBtn.addEventListener('click', () => {
+    clearRamVisitNote();
+    resetClinicalFormFields();
+  });
+
+  // Controllo PII live sul campo "Altra patologia"
+  el.comorbAltraInput.addEventListener('change', () => {
+    const val = el.comorbAltraInput.value.trim();
+    if (!val) {
+      el.comorbAltraPiiMsg.hidden = true;
+      return;
+    }
+    const pii = window.SaturnNLP.detectPiiInMemo(val);
+    if (pii.severity === 'block') {
+      el.comorbAltraPiiMsg.className = 'field-inline-msg is-block';
+      el.comorbAltraPiiMsg.textContent = `Attenzione: ${pii.reasons.join('; ')}. Rimuovere i dati identificativi prima dell’invio.`;
+      el.comorbAltraPiiMsg.hidden = false;
+    } else if (pii.severity === 'warn') {
+      el.comorbAltraPiiMsg.className = 'field-inline-msg is-warn';
+      el.comorbAltraPiiMsg.textContent = 'Verificare di aver inserito solo denominazioni cliniche senza nomi propri.';
+      el.comorbAltraPiiMsg.hidden = false;
+    } else {
+      el.comorbAltraPiiMsg.hidden = true;
+    }
+  });
+
+  [el.saveClinicalBtn, el.saveAndQrBtn].forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.submitNextAction = btn.dataset.next || 'dashboard';
+    });
+  });
+
+  el.saturnForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    el.submitFeedback.classList.remove('is-error');
+
+    if (!el.saturnForm.checkValidity()) {
+      el.saturnForm.reportValidity();
+      const firstInvalid = el.saturnForm.querySelector(':invalid');
+      if (firstInvalid) firstInvalid.focus();
+      return;
+    }
+
+    const altraRaw = el.comorbAltraInput.value.trim();
+    const altraPii = window.SaturnNLP.detectPiiInMemo(altraRaw);
+    if (altraPii.severity === 'block') {
+      el.comorbAltraPiiMsg.className = 'field-inline-msg is-block';
+      el.comorbAltraPiiMsg.textContent = `Invio bloccato: ${altraPii.reasons.join('; ')}.`;
+      el.comorbAltraPiiMsg.hidden = false;
+      el.comorbAltraInput.focus();
+      return;
+    }
+    const altraClean = altraRaw ? window.SaturnNLP.deidentifyText(altraRaw).cleanText.slice(0, 120) : '';
+
+    const studyId = state.activeStudyId || generateStudyToken();
+    const payload = {
+      action: 'submit_clinical',
+      study_id: studyId,
+      centro_anonimo: state.activeCenter,
+      eta: Number(el.etaInput.value),
+      sesso: el.sessoSelect.value,
+      categoria_neurologica: el.neuroSelect.value,
+      comorb_ipertensione: el.comorbIpt.checked,
+      comorb_dislipidemia: el.comorbDisl.checked,
+      comorb_diabete: el.comorbDiab.checked,
+      comorb_obesita: el.comorbObes.checked,
+      comorb_ictus_ischemico: el.comorbIctusIsc.checked,
+      comorb_ictus_emorragico: el.comorbIctusEmo.checked,
+      comorb_tia: el.comorbTia.checked,
+      comorb_cardiopatia_ischemica: el.comorbCad.checked,
+      comorb_insufficienza_cardiaca: el.comorbHf.checked,
+      comorb_valvulopatia: el.comorbValv.checked,
+      comorb_aritmie: el.comorbAritmie.checked,
+      comorb_vasculopatia_periferica: el.comorbPad.checked,
+      comorb_altra: altraClean,
+      classe_farmaco: el.classeFarmacoSelect.value,
+      molecola: el.molecolaInput.value.trim(),
+      durata_mesi: Number(el.durataInput.value),
+      modalita_inserimento: state.insertionMode
+    };
+
+    el.saveClinicalBtn.disabled = true;
+    el.saveAndQrBtn.disabled = true;
+    el.submitFeedback.textContent = 'Registrazione della scheda anonima in corso…';
+
+    try {
+      const res = await apiPost(payload);
+      let rec = state.codes.find((c) => c.study_id === studyId);
+      if (!rec) {
+        rec = {
+          study_id: studyId,
+          created_at: new Date().toISOString(),
+          has_clinical: true,
+          has_questionnaire: false,
+          pendingSync: false
+        };
+        state.codes.unshift(rec);
+      } else {
+        rec.has_clinical = true;
+        rec.pendingSync = false;
+      }
+      saveCachedCodesForCenter(state.activeCenter, state.codes);
+      pruneCompletedNotes(state.codes);
+
+      clearRamVisitNote();
+      resetClinicalFormFields();
+
+      const nextAction = state.submitNextAction;
+      el.dashboardFeedback.classList.remove('is-error');
+      el.dashboardFeedback.textContent = res.updated
+        ? `Scheda clinica aggiornata per ${studyId}.`
+        : `Scheda clinica registrata per ${studyId}.`;
+
+      switchView('dashboard');
+      renderDashboard();
+
+      if (nextAction === 'qr') {
+        openQrDialog(studyId);
+      }
+    } catch (err) {
+      el.submitFeedback.classList.add('is-error');
+      el.submitFeedback.textContent = `Errore durante il salvataggio: ${err.message}. Riprovare.`;
+    } finally {
+      el.saveClinicalBtn.disabled = false;
+      el.saveAndQrBtn.disabled = false;
+    }
+  });
+
+  /* =========================================================================
+   * DIALOG QR PAZIENTE (Offline SVG)
+   * ======================================================================= */
+
+  function openQrDialog(studyId) {
+    const targetUrl = `${FORM_PREFILL_BASE}${encodeURIComponent(studyId)}`;
     el.qrTokenText.textContent = studyId;
     el.qrUrlInput.value = targetUrl;
     el.openQrUrlLink.href = targetUrl;
-    el.qrModeNote.textContent = isDemoMode
-      ? 'Modalità Demo Locale attiva: configura WEB_APP_URL e FORM_PREFILL_BASE per puntare al Google Form reale UniPi.'
-      : 'Riga clinica anonima salvata su Google Sheets UniPi. Il link apre il Google Form con Codice Studio precompilato.';
 
     const qr = window.qrcode(0, 'M');
     qr.addData(targetUrl);
@@ -373,108 +1192,33 @@
     el.qrDialog.showModal();
   }
 
-  // --- Invio scheda anonima ---
-  el.saturnForm.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    if (!el.saturnForm.checkValidity()) {
-      el.saturnForm.reportValidity();
-      const firstInvalid = el.saturnForm.querySelector(':invalid');
-      if (firstInvalid) firstInvalid.focus();
-      return;
-    }
-
-    const studyId = generateStudyToken();
-    const cfg = loadConfig();
-    const isLive = Boolean(cfg.WEB_APP_URL && cfg.FORM_PREFILL_BASE);
-
-    const payload = {
-      study_id: studyId,
-      centro_anonimo: el.centroInput.value.trim(),
-      eta: Number(el.etaInput.value),
-      sesso: el.sessoSelect.value,
-      categoria_neurologica: el.neuroSelect.value,
-      comorb_ipertensione: el.comorbIpt.checked,
-      comorb_dislipidemia: el.comorbDisl.checked,
-      comorb_diabete: el.comorbDiab.checked,
-      comorb_obesita: el.comorbObes.checked,
-      classe_farmaco: el.classeFarmacoSelect.value,
-      molecola: el.molecolaInput.value.trim(),
-      durata_mesi: Number(el.durataInput.value),
-      modalita_inserimento: insertionMode
-    };
-
-    if (!isLive) {
-      el.submitFeedback.textContent = `Demo locale completata (${studyId}): nessun invio di rete eseguito.`;
-      renderQrAndOpenDialog(studyId, '', true);
-      return;
-    }
-
-    el.submitBtn.disabled = true;
-    el.submitFeedback.textContent = 'Invio riga anonima al database UniPi in corso…';
-
-    try {
-      const resp = await fetch(cfg.WEB_APP_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload)
-      });
-      const json = await resp.json();
-      if (!json.ok) {
-        throw new Error(json.error || 'Errore sconosciuto dal backend Apps Script');
-      }
-      el.submitFeedback.textContent = `Salvato sul database UniPi (${studyId}).`;
-      renderQrAndOpenDialog(studyId, cfg.FORM_PREFILL_BASE || json.form_prefill_base, false);
-    } catch (err) {
-      el.submitFeedback.textContent = `Errore invio: ${err.message}. Verifica WEB_APP_URL nelle Impostazioni.`;
-    } finally {
-      el.submitBtn.disabled = false;
-    }
-  });
-
   el.copyQrUrlBtn.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(el.qrUrlInput.value);
-      el.copyQrUrlBtn.textContent = 'Copiato!';
+      el.copyQrUrlBtn.textContent = 'Copiato';
       setTimeout(() => {
         el.copyQrUrlBtn.textContent = 'Copia link';
-      }, 1500);
+      }, 1400);
     } catch (_) {
       el.qrUrlInput.select();
     }
   });
 
-  el.nextPatientBtn.addEventListener('click', () => {
-    el.qrDialog.close();
-    resetAll();
-  });
+  /* =========================================================================
+   * AVVIO APPLICAZIONE
+   * ======================================================================= */
 
-  // --- Impostazioni ---
-  el.openSettingsBtn.addEventListener('click', () => {
-    const cfg = loadConfig();
-    el.webAppUrlInput.value = cfg.WEB_APP_URL;
-    el.formPrefillInput.value = cfg.FORM_PREFILL_BASE;
-    el.settingsDialog.showModal();
-  });
-
-  el.settingsForm.addEventListener('submit', (event) => {
-    event.preventDefault();
-    if (!el.settingsForm.checkValidity()) {
-      el.settingsForm.reportValidity();
-      return;
+  function init() {
+    document.querySelectorAll('input, select, textarea').forEach((node) => syncAria(node));
+    const savedCenter = readJsonStorage(KEY_ACTIVE_CENTER, '');
+    if (savedCenter && typeof savedCenter === 'string') {
+      state.activeCenter = savedCenter;
+      enterDashboardForActiveCenter();
+    } else {
+      applyViewDOM('center');
+      loadCentersFromBackend();
     }
-    saveConfig({
-      WEB_APP_URL: el.webAppUrlInput.value.trim(),
-      FORM_PREFILL_BASE: el.formPrefillInput.value.trim()
-    });
-    el.settingsDialog.close();
-  });
+  }
 
-  el.resetSettingsBtn.addEventListener('click', () => {
-    saveConfig({ WEB_APP_URL: '', FORM_PREFILL_BASE: '' });
-    el.webAppUrlInput.value = '';
-    el.formPrefillInput.value = '';
-    el.settingsDialog.close();
-  });
-
-  refreshBackendBadge();
+  init();
 })();
