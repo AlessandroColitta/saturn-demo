@@ -80,18 +80,18 @@ body {
   min-width: 0;
 }
 
-.brand-mark {
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
-  background: var(--primary);
-  color: #fff;
-  font-weight: 700;
-  font-size: 0.78rem;
-  letter-spacing: 0.05em;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+.brand-logo {
+  height: 36px;
+  width: auto;
+  display: block;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.brand-divider {
+  width: 1px;
+  height: 24px;
+  background: var(--border);
   flex-shrink: 0;
 }
 
@@ -866,6 +866,25 @@ a:focus-visible {
   border-top: 1px dashed var(--border);
 }
 
+.prev-med-row {
+  display: grid;
+  grid-template-columns: minmax(120px, 160px) 1fr;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.prev-classes-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field-sub-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
 /* Preset & Diagnostica NLP */
 .preset-bar {
   display: flex;
@@ -1315,7 +1334,8 @@ a:focus-visible {
 
 @media (max-width: 640px) {
   .form-grid-3,
-  .checkbox-grid {
+  .checkbox-grid,
+  .prev-med-row {
     grid-template-columns: 1fr;
   }
 

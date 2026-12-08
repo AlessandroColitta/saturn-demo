@@ -49,7 +49,11 @@ const CLINIC_HEADERS = [
   'Comorb_Altra',
   // Colonne 24-25 (v2.4, aggiunte in coda per retrocompatibilita')
   'Comorb_Insufficienza_Renale',
-  'Comorb_Patologia_Tiroidea'
+  'Comorb_Patologia_Tiroidea',
+  // Colonne 26-28 (v2.5, trattamenti precedenti per l'insonnia)
+  'Trattamenti_Precedenti_N',
+  'Trattamenti_Precedenti_Classi',
+  'Trattamenti_Precedenti_Molecole'
 ];
 
 const CENTERS_HEADERS = ['Centro_Nome', 'Creato_UTC'];
@@ -694,7 +698,14 @@ function doPost(e) {
         _boolIt(payload.comorb_vasculopatia_periferica),
         String(payload.comorb_altra || '').replace(/[\r\n\t]+/g, ' ').trim().slice(0, 120),
         _boolIt(payload.comorb_insufficienza_renale),
-        _boolIt(payload.comorb_tiroide)
+        _boolIt(payload.comorb_tiroide),
+        payload.trattamenti_precedenti_n !== undefined &&
+          payload.trattamenti_precedenti_n !== null &&
+          payload.trattamenti_precedenti_n !== ''
+          ? Number(payload.trattamenti_precedenti_n)
+          : 0,
+        String(payload.trattamenti_precedenti_classi || '').replace(/[\r\n\t]+/g, ' ').trim().slice(0, 180),
+        String(payload.trattamenti_precedenti_molecole || '').replace(/[\r\n\t]+/g, ' ').trim().slice(0, 160)
       ];
 
       // Upsert su Study_ID (colonna B, indice 1)

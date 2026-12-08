@@ -161,6 +161,20 @@
     'madre', 'padre', 'genitori', 'genitore', 'fratello', 'sorella', 'nonno', 'nonna', 'zio', 'zia', 'figlio', 'figlia'
   ];
 
+  const PRIOR_TREATMENT_TRIGGERS = [
+    'in passato', 'precedentemente', 'in precedenza', 'pregressa terapia', 'pregresso trattamento',
+    'pregresse terapie', 'precedenti terapie', 'terapie precedenti', 'già trattat', 'gia trattat',
+    'aveva assunto', 'assumeva', 'ha assunto', 'ha provato', 'provato', 'provata', 'provati',
+    'fallimento', 'fallita', 'inefficace', 'inefficacia', 'scarsa risposta', 'non tollerat', 'intolleranza',
+    'sospeso', 'sospesa', 'sospesi', 'sospese', 'interrotto', 'interrotta', 'interrotti', 'interrotte',
+    'switch da', 'passato da', 'passata da', 'sostituito', 'sostituita', 'prima assumeva', 'precedente terapia'
+  ];
+
+  const TRUE_NEVER_USED_TRIGGERS = [
+    'nega', 'negano', 'negato', 'negata', 'mai assunto', 'mai assunta', 'mai provato', 'mai provata',
+    'non ha mai', 'nessuna terapia precedente', 'nessun trattamento precedente', 'naive'
+  ];
+
   const NEURO_CATEGORIES = [
     {
       label: 'Malattie neurodegenerative / Demenze / Parkinson',
@@ -551,9 +565,20 @@
    */
   function splitClauses(text) {
     return text
-      .split(/(?<=[.;!\n])|(?:\s*[,]\s*|\s+(?:ma|mentre|tuttavia|e\s+nega|inoltre)\s+)/i)
+      .split(/(?<=[.;!\n])|(?:\s*[,]\s*|\s+(?:ma|mentre|tuttavia|e\s+nega|inoltre|poi|successivamente|attualmente)\s+)/i)
       .map((c) => c.trim())
       .filter(Boolean);
+  }
+
+  function isPriorTreatmentClause(clause) {
+    const low = clause.toLowerCase();
+    return PRIOR_TREATMENT_TRIGGERS.some((t) => low.includes(t));
+  }
+
+  function isNeverUsedOrFamilyClause(clause) {
+    const low = clause.toLowerCase();
+    if (FAMILY_HISTORY_TRIGGERS.some((f) => low.includes(f))) return true;
+    return TRUE_NEVER_USED_TRIGGERS.some((t) => low.includes(t));
   }
 
   /**
@@ -799,8 +824,9 @@
     const matches = [];
     const seenMolecules = new Set();
 
-    // 1. Ricerca esatta per parola intera nelle clausole non negate
+    // 1. Ricerca esatta per parola intera nelle clausole non negate e non riferite a terapie passate/sospese
     for (const clause of clauses) {
+      if (isPriorTreatmentClause(clause)) continue;
       for (const entry of DRUG_DICTIONARY) {
         const escaped = entry.term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         const rx = new RegExp(`\\b${escaped}\\b`, 'i');
@@ -831,6 +857,7 @@
       ]);
 
       for (const clause of clauses) {
+        if (isPriorTreatmentClause(clause)) continue;
         const tokens = clause.toLowerCase().match(/[a-zà-ý]{6,}/g) || [];
         for (const tok of tokens) {
           if (stopWords.has(tok)) continue;
@@ -885,6 +912,48 @@
       matchType: primary.matchType,
       ambiguous: Boolean(primary.ambiguous) || matches.length > 1,
       clause: primary.clause
+    };
+  }
+
+  /**
+   * Estrae numero, classi e molecole dei trattamenti precedentemente utilizzati per l'insonnia
+   * (farmaci in clausole con trigger temporali/sospensione/inefficacia, esclusi mai assunti).
+   */
+  function extractPriorSleepMedications(cleanText) {
+    const clauses = splitClauses(cleanText);
+    const matches = [];
+    const seenMolecules = new Set();
+
+    for (const clause of clauses) {
+      if (!isPriorTreatmentClause(clause)) continue;
+      if (isNeverUsedOrFamilyClause(clause)) continue;
+
+      for (const entry of DRUG_DICTIONARY) {
+        const escaped = entry.term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const rx = new RegExp(`\\b${escaped}\\b`, 'i');
+        const m = clause.match(rx);
+        if (!m) continue;
+        if (!seenMolecules.has(entry.molecule)) {
+          seenMolecules.add(entry.molecule);
+          matches.push({
+            molecule: entry.molecule,
+            cls: entry.cls,
+            matchedText: m[0]
+          });
+        }
+      }
+    }
+
+    const uniqueClasses = [];
+    matches.forEach((m) => {
+      if (!uniqueClasses.includes(m.cls)) uniqueClasses.push(m.cls);
+    });
+
+    return {
+      count: matches.length,
+      classes: uniqueClasses,
+      molecules: matches.map((m) => m.molecule).join(', '),
+      evidence: matches.map((m) => `${m.molecule} (${m.cls})`)
     };
   }
 
@@ -987,8 +1056,11 @@
         classe_farmaco: '',
         molecola: '',
         durata_mesi: null,
+        trattamenti_precedenti_n: 0,
+        trattamenti_precedenti_classi: [],
+        trattamenti_precedenti_molecole: '',
         warnings: ['Inserire o incollare il testo della visita per avviare l’estrazione.'],
-        diagnostics: { proxyInferred: [] }
+        diagnostics: { proxyInferred: [], priorMedEvidence: [] }
       };
     }
 
@@ -997,6 +1069,7 @@
     const comorb = extractComorbidities(cleanText);
     const neuro = extractNeurologicalCategory(cleanText);
     const med = extractSleepMedication(cleanText);
+    const priorMed = extractPriorSleepMedications(cleanText);
     const dur = extractDurationMonths(cleanText, med.clause);
 
     const warnings = [];
@@ -1037,11 +1110,15 @@
       classe_farmaco: med.classe_farmaco,
       molecola: med.molecola,
       durata_mesi: dur.months,
+      trattamenti_precedenti_n: priorMed.count,
+      trattamenti_precedenti_classi: priorMed.classes,
+      trattamenti_precedenti_molecole: priorMed.molecules,
       warnings,
       diagnostics: {
         drugMatchType: med.matchType,
         comorbEvidence: comorb.evidence,
         proxyInferred: comorb.proxyInferred,
+        priorMedEvidence: priorMed.evidence,
         negatedOrFamilyNotes: comorb.negatedOrFamilyNotes,
         durationRaw: dur.raw,
         matchedNeuroCategories: neuro.matchedCategories

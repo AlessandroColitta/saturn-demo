@@ -20,7 +20,7 @@
     stroke:
       'Sig.ra Verdi Anna, 66 anni, F, tel 3471234567. Esiti di ictus ischemico emisferico destro e stenosi carotidea. Pregresso IMA trattato con PTCA; dislipidemia in terapia con atorvastatina 20 mg. Insonnia cronica: assume Trittico 50 mg la sera da 12 mesi.',
     emicrania:
-      'Sig.ra Bianchi Elena, 44 anni, F. Emicrania cronica senza aura in profilassi con erenumab. Familiarità per ipertensione arteriosa (madre); paziente non ipertesa, nega diabete, valvulopatie e aritmie. Avviato Daridorexant 50 mg la sera da 4 mesi con buona tollerabilità.',
+      'Sig.ra Bianchi Elena, 44 anni, F. Emicrania cronica senza aura in profilassi con erenumab. Familiarità per ipertensione arteriosa (madre); paziente non ipertesa, nega diabete, valvulopatie e aritmie. In passato ha assunto Stilnox e Minias sospesi per inefficacia; attualmente assume Daridorexant 50 mg la sera da 4 mesi con buona tollerabilità.',
     sm:
       'Sesso: F, anni 51. Sclerosi multipla recidivante-remittente (SMRR) in trattamento con ocrelizumab. Dislipidemia in atorvastatina 20 mg; BMI 32.4. Insonnia iniziale: assume lormetazepan gocce la sera da lungo tempo.'
   };
@@ -98,6 +98,8 @@
     molecolaInput: document.getElementById('molecolaInput'),
     durataInput: document.getElementById('durataInput'),
     durataFieldWrap: document.getElementById('durataFieldWrap'),
+    prevCountInput: document.getElementById('prevCountInput'),
+    prevMoleculesInput: document.getElementById('prevMoleculesInput'),
     saveClinicalBtn: document.getElementById('saveClinicalBtn'),
     saveAndQrBtn: document.getElementById('saveAndQrBtn'),
     resetClinicalBtn: document.getElementById('resetClinicalBtn'),
@@ -1246,6 +1248,16 @@
     el.durataInput.value = res.durata_mesi !== null ? String(res.durata_mesi) : '';
     el.durataFieldWrap.classList.toggle('field-confirm', res.durata_mesi === null);
 
+    // Trattamenti precedenti per l'insonnia
+    const prevClasses = Array.isArray(res.trattamenti_precedenti_classi)
+      ? res.trattamenti_precedenti_classi
+      : [];
+    el.prevCountInput.value = res.trattamenti_precedenti_n > 0 ? String(res.trattamenti_precedenti_n) : '';
+    el.prevMoleculesInput.value = res.trattamenti_precedenti_molecole || '';
+    document.querySelectorAll('[data-prev-class]').forEach((cb) => {
+      cb.checked = prevClasses.includes(cb.dataset.prevClass);
+    });
+
     // Banner dedicato se almeno una comorbidità è dedotta da proxy farmacologico
     showProxyReviewBanner(res.diagnostics.proxyInferred || []);
 
@@ -1352,6 +1364,13 @@
       return;
     }
 
+    const prevClassesSelected = Array.from(document.querySelectorAll('[data-prev-class]:checked')).map(
+      (cb) => cb.dataset.prevClass
+    );
+    const prevMolRaw = el.prevMoleculesInput.value.trim();
+    const prevMolClean = prevMolRaw ? window.SaturnNLP.deidentifyText(prevMolRaw).cleanText.slice(0, 160) : '';
+    const prevCountVal = el.prevCountInput.value !== '' ? Number(el.prevCountInput.value) : 0;
+
     const studyId = state.activeStudyId || generateStudyToken();
     const payload = {
       action: 'submit_clinical',
@@ -1379,6 +1398,9 @@
       classe_farmaco: el.classeFarmacoSelect.value,
       molecola: el.molecolaInput.value.trim(),
       durata_mesi: Number(el.durataInput.value),
+      trattamenti_precedenti_n: prevCountVal,
+      trattamenti_precedenti_classi: prevClassesSelected.join('; '),
+      trattamenti_precedenti_molecole: prevMolClean,
       modalita_inserimento: state.insertionMode
     };
 

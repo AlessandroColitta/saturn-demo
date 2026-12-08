@@ -4,13 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Studio SATURN — Raccolta Clinica Anonima</title>
-  <link rel="stylesheet" href="styles.css?v=2.4" />
+  <link rel="stylesheet" href="styles.css?v=2.5" />
 </head>
 <body>
   <header class="topbar">
     <div class="container topbar-inner">
       <div class="brand">
-        <span class="brand-mark" aria-hidden="true">ST</span>
+        <img src="logo-sin.png" alt="Società Italiana di Neurologia (SIN)" class="brand-logo" />
+        <span class="brand-divider" aria-hidden="true"></span>
         <div class="brand-text">
           <div class="brand-title">Studio SATURN</div>
         </div>
@@ -360,6 +361,44 @@
               </div>
             </div>
 
+            <fieldset class="comorb-group">
+              <legend>Trattamenti precedenti per l’insonnia</legend>
+              <div class="prev-med-row">
+                <div class="field prev-count-field">
+                  <label for="prevCountInput">Numero trattamenti</label>
+                  <input
+                    type="number"
+                    id="prevCountInput"
+                    name="trattamenti_precedenti_n"
+                    min="0"
+                    max="20"
+                    placeholder="0"
+                  />
+                </div>
+                <div class="field prev-mol-field">
+                  <label for="prevMoleculesInput">Nomi / molecole precedenti</label>
+                  <input
+                    type="text"
+                    id="prevMoleculesInput"
+                    name="trattamenti_precedenti_molecole"
+                    maxlength="160"
+                    placeholder="Es. Zolpidem, Lormetazepam (separati da virgola)"
+                  />
+                </div>
+              </div>
+              <div class="prev-classes-wrap">
+                <span class="field-sub-label">Classi farmacologiche precedenti</span>
+                <div class="checkbox-grid">
+                  <label class="check-item"><input type="checkbox" data-prev-class="Benzodiazepine" /> Benzodiazepine</label>
+                  <label class="check-item"><input type="checkbox" data-prev-class="Z-drugs" /> Z-drugs</label>
+                  <label class="check-item"><input type="checkbox" data-prev-class="Antidepressivi sedativi a basso dosaggio" /> Antidepressivi sedativi</label>
+                  <label class="check-item"><input type="checkbox" data-prev-class="Antagonisti dei recettori dell'orexina (DORA)" /> DORA</label>
+                  <label class="check-item"><input type="checkbox" data-prev-class="Melatonina RP" /> Melatonina RP</label>
+                  <label class="check-item"><input type="checkbox" data-prev-class="Antipsicotici / altri off-label" /> Antipsicotici / altri off-label</label>
+                </div>
+              </div>
+            </fieldset>
+
             <div class="submit-bar">
               <button type="submit" id="saveClinicalBtn" data-next="dashboard" class="btn btn-primary">
                 Salva scheda clinica
@@ -424,7 +463,7 @@
   </dialog>
 
   <script src="qrcode.js"></script>
-  <script src="nlp-engine.js?v=2.4"></script>
-  <script src="app.js?v=2.4"></script>
+  <script src="nlp-engine.js?v=2.5"></script>
+  <script src="app.js?v=2.5"></script>
 </body>
 </html>
