@@ -1,0 +1,4 @@
+# Local Google Apps Script clasp config/credentials (never commit)
+.clasp.json
+.clasprc.json
+appsscript.json
