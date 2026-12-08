@@ -107,7 +107,13 @@
     qrUrlInput: document.getElementById('qrUrlInput'),
     copyQrUrlBtn: document.getElementById('copyQrUrlBtn'),
     openQrUrlLink: document.getElementById('openQrUrlLink'),
-    closeQrFooterBtn: document.getElementById('closeQrFooterBtn')
+    closeQrFooterBtn: document.getElementById('closeQrFooterBtn'),
+
+    deleteConfirmDialog: document.getElementById('deleteConfirmDialog'),
+    deleteTargetCode: document.getElementById('deleteTargetCode'),
+    deleteDialogFeedback: document.getElementById('deleteDialogFeedback'),
+    cancelDeleteBtn: document.getElementById('cancelDeleteBtn'),
+    confirmDeleteBtn: document.getElementById('confirmDeleteBtn')
   };
 
   const state = {
@@ -122,6 +128,7 @@
     lastRenderedSignature: '',
     autoSyncTimerId: null,
     activeStudyId: '',
+    pendingDeleteStudyId: '',
     insertionMode: 'Manuale',
     submitNextAction: 'dashboard',
     noteErrors: {} // { [studyId]: { severity, msg } }
@@ -407,25 +414,31 @@
     dlg.close();
   }
 
+  const allDialogs = [el.qrDialog, el.deleteConfirmDialog].filter(Boolean);
+
   if (!('closedBy' in HTMLDialogElement.prototype)) {
     const isOutside = (e, dlg) => {
       const r = dlg.getBoundingClientRect();
       return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
     };
-    let pressedOutside = false;
-    el.qrDialog.addEventListener('pointerdown', (e) => {
-      pressedOutside = isOutside(e, el.qrDialog);
-    });
-    el.qrDialog.addEventListener('pointerup', (e) => {
-      if (pressedOutside && isOutside(e, el.qrDialog)) closeDialogSmooth(el.qrDialog);
+    allDialogs.forEach((dlg) => {
+      let pressedOutside = false;
+      dlg.addEventListener('pointerdown', (e) => {
+        pressedOutside = isOutside(e, dlg);
+      });
+      dlg.addEventListener('pointerup', (e) => {
+        if (pressedOutside && isOutside(e, dlg)) closeDialogSmooth(dlg);
+      });
     });
   }
 
-  el.qrDialog.addEventListener('cancel', (e) => {
-    if (!supportsTopLayerExit()) {
-      e.preventDefault();
-      closeDialogSmooth(el.qrDialog);
-    }
+  allDialogs.forEach((dlg) => {
+    dlg.addEventListener('cancel', (e) => {
+      if (!supportsTopLayerExit()) {
+        e.preventDefault();
+        closeDialogSmooth(dlg);
+      }
+    });
   });
 
   document.querySelectorAll('[data-close-dialog]').forEach((btn) => {
@@ -436,6 +449,7 @@
   });
 
   el.closeQrFooterBtn.addEventListener('click', () => closeDialogSmooth(el.qrDialog));
+  el.cancelDeleteBtn.addEventListener('click', () => closeDialogSmooth(el.deleteConfirmDialog));
 
   /* =========================================================================
    * API BACKEND GOOGLE APPS SCRIPT
@@ -927,7 +941,13 @@
       clinBtn.dataset.openClinical = item.study_id;
       clinBtn.textContent = 'Scheda clinica';
 
-      actWrap.append(qrBtn, clinBtn);
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'btn btn-danger-ghost btn-sm';
+      delBtn.dataset.deleteCode = item.study_id;
+      delBtn.textContent = 'Elimina paziente';
+
+      actWrap.append(qrBtn, clinBtn, delBtn);
       tdAct.appendChild(actWrap);
 
       tr.append(th, tdQuest, tdClin, tdNote, tdAct);
@@ -1033,6 +1053,53 @@
     const clinBtn = e.target.closest('[data-open-clinical]');
     if (clinBtn) {
       openClinicalViewForCode(clinBtn.dataset.openClinical);
+      return;
+    }
+    const delBtn = e.target.closest('[data-delete-code]');
+    if (delBtn) {
+      openDeleteConfirmDialog(delBtn.dataset.deleteCode);
+    }
+  });
+
+  function openDeleteConfirmDialog(studyId) {
+    state.pendingDeleteStudyId = studyId;
+    el.deleteTargetCode.textContent = studyId;
+    el.deleteDialogFeedback.textContent = '';
+    el.confirmDeleteBtn.disabled = false;
+    el.deleteConfirmDialog.showModal();
+  }
+
+  el.confirmDeleteBtn.addEventListener('click', async () => {
+    const studyId = state.pendingDeleteStudyId;
+    if (!studyId || !state.activeCenter) return;
+
+    const existing = state.codes.find((c) => c.study_id === studyId);
+    const localOnly = Boolean(existing && existing.pendingSync);
+
+    el.confirmDeleteBtn.disabled = true;
+    el.deleteDialogFeedback.textContent = '';
+
+    try {
+      if (!localOnly) {
+        await apiPost({
+          action: 'delete_code',
+          study_id: studyId,
+          centro_nome: state.activeCenter
+        });
+      }
+      state.codes = state.codes.filter((c) => c.study_id !== studyId);
+      saveCachedCodesForCenter(state.activeCenter, state.codes);
+      deleteLocalNote(studyId);
+      delete state.noteErrors[studyId];
+      state.pendingDeleteStudyId = '';
+      await closeDialogSmooth(el.deleteConfirmDialog);
+      renderDashboard();
+      el.dashboardFeedback.classList.remove('is-error');
+      el.dashboardFeedback.textContent = `Codice ${studyId} eliminato.`;
+    } catch (err) {
+      el.deleteDialogFeedback.textContent = `Impossibile eliminare il codice: ${err.message}.`;
+    } finally {
+      el.confirmDeleteBtn.disabled = false;
     }
   });
 

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Studio SATURN — Raccolta Clinica Anonima</title>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=2.2" />
 </head>
 <body>
   <header class="topbar">
@@ -135,7 +135,7 @@
                 <th scope="col">Questionario paziente</th>
                 <th scope="col">Scheda clinica</th>
                 <th scope="col">Note locali (non trasmesse)</th>
-                <th scope="col" class="col-actions">Azioni</th>
+                <th scope="col" class="col-actions">Compilazione dati</th>
               </tr>
             </thead>
             <tbody id="codesTableBody"></tbody>
@@ -400,8 +400,29 @@
     </div>
   </dialog>
 
+  <!-- DIALOG CONFERMA ELIMINAZIONE PAZIENTE -->
+  <dialog id="deleteConfirmDialog" closedby="any" aria-labelledby="deleteDialogTitle" class="modal-dialog">
+    <div class="dialog-head">
+      <h1 id="deleteDialogTitle">Elimina paziente</h1>
+      <button type="button" class="btn-icon" data-close-dialog="deleteConfirmDialog" aria-label="Chiudi finestra di conferma">✕</button>
+    </div>
+    <div class="dialog-body">
+      <p class="confirm-text">
+        Conferma l’eliminazione definitiva del codice <strong id="deleteTargetCode" class="mono tabular-nums">SAT-00000</strong>?
+      </p>
+      <p class="hint">
+        L’operazione rimuove dal database dello studio il codice selezionato, l’eventuale scheda clinica associata e l’eventuale risposta al questionario, oltre alle note locali salvate su questo browser.
+      </p>
+      <p id="deleteDialogFeedback" class="status-feedback is-error" role="alert"></p>
+    </div>
+    <div class="dialog-foot">
+      <button type="button" id="cancelDeleteBtn" class="btn btn-secondary" autofocus>Annulla</button>
+      <button type="button" id="confirmDeleteBtn" class="btn btn-danger">Elimina paziente</button>
+    </div>
+  </dialog>
+
   <script src="qrcode.js"></script>
-  <script src="nlp-engine.js"></script>
-  <script src="app.js"></script>
+  <script src="nlp-engine.js?v=2.2"></script>
+  <script src="app.js?v=2.2"></script>
 </body>
 </html>

@@ -711,6 +711,42 @@ function doPost(e) {
       });
     }
 
+    // 4. Eliminazione completa di un codice paziente inserito per errore (scoping per centro)
+    if (action === 'delete_code') {
+      const studyId = String(payload.study_id || '').trim().toUpperCase();
+      if (!/^SAT-[A-Z0-9]{4,10}$/.test(studyId)) {
+        return _jsonOut({ ok: false, error: 'Codice study_id non valido.' });
+      }
+      const centerInput = _normalizeCenterName(payload.centro_nome || payload.centro_anonimo || '');
+      if (centerInput.length < 2) {
+        return _jsonOut({ ok: false, error: 'Centro di raccolta obbligatorio.' });
+      }
+      const targetKey = _centerMatchKey(centerInput);
+
+      // Verifica appartenenza al centro prima di eliminare
+      const idToCenter = _buildStudyIdToCenterMap(ss);
+      if (idToCenter[studyId] && _centerMatchKey(idToCenter[studyId]) !== targetKey) {
+        return _jsonOut({ ok: false, error: 'Il codice appartiene a un altro centro.' });
+      }
+
+      const deletedReg = _deleteRowsByStudyId(ss.getSheetByName(SHEET_REGISTRY), 1, studyId);
+      const deletedClin = _deleteRowsByStudyId(ss.getSheetByName(SHEET_CLINICAL), 2, studyId);
+      const respSheet = _findFormResponseSheet(ss);
+      const deletedQuest = respSheet
+        ? _deleteRowsByStudyId(respSheet, _findStudyIdColumnIndex(respSheet), studyId)
+        : 0;
+
+      return _jsonOut({
+        ok: true,
+        study_id: studyId,
+        deleted: {
+          registry: deletedReg,
+          clinical: deletedClin,
+          questionnaire: deletedQuest
+        }
+      });
+    }
+
     return _jsonOut({ ok: false, error: 'Azione non supportata: ' + action });
   } catch (err) {
     return _jsonOut({
@@ -1082,6 +1118,20 @@ function _getCenterStatusMetadata(ss, requestedCenter) {
     return String(b.created_at || '').localeCompare(String(a.created_at || ''));
   });
   return list;
+}
+
+function _deleteRowsByStudyId(sheet, colIndex1Based, studyId) {
+  if (!sheet || sheet.getLastRow() < 2) return 0;
+  const lastRow = sheet.getLastRow();
+  const vals = sheet.getRange(2, colIndex1Based, lastRow - 1, 1).getValues();
+  let deleted = 0;
+  for (let i = vals.length - 1; i >= 0; i -= 1) {
+    if (String(vals[i][0] || '').trim().toUpperCase() === studyId) {
+      sheet.deleteRow(i + 2);
+      deleted += 1;
+    }
+  }
+  return deleted;
 }
 
 function _jsonOut(obj) {
