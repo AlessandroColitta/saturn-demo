@@ -13,7 +13,6 @@
         <span class="brand-mark" aria-hidden="true">ST</span>
         <div class="brand-text">
           <div class="brand-title">Studio SATURN</div>
-          <div class="brand-subtitle">Commissione SINsonnia · Raccolta clinica anonima</div>
         </div>
       </div>
 
@@ -88,7 +87,7 @@
         <div>
           <h1 id="dashboardHeading" tabindex="-1" class="view-title">Codici paziente del centro</h1>
           <p class="view-lead">
-            Generi uno o più codici anonimi prima o al termine della visita. Lo stato di compilazione del questionario e della scheda clinica viene sincronizzato con il database dello studio.
+            Generi un codice anonimo per poter somministrare il questionario e creare la scheda clinica. Lo stato di compilazione viene sincronizzato con il database dello studio.
           </p>
         </div>
         <div class="head-actions">
@@ -143,6 +142,10 @@
           </table>
         </div>
 
+        <div id="loadingCodesState" class="loading-state" hidden>
+          <p class="loading-title">Caricamento codici del centro in corso…</p>
+        </div>
+
         <div id="emptyCodesState" class="empty-state" hidden>
           <p class="empty-title">Nessun codice presente per questo centro.</p>
           <p class="empty-sub">Utilizzi <strong>+ Nuovo codice paziente</strong> per generare il primo identificativo anonimo.</p>
@@ -172,7 +175,7 @@
             <span id="clinicalQuestBadge" class="status-badge status-pending">Questionario: In attesa</span>
           </div>
         </div>
-        <button type="button" id="clinicalQrBtn" class="btn btn-secondary">Mostra QR / Link paziente</button>
+        <button type="button" id="clinicalQrBtn" class="btn btn-secondary">Link questionario</button>
       </div>
 
       <div id="upsertNoticeBanner" class="inline-alert alert-info" role="status" hidden>

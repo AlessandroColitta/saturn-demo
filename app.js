@@ -11,6 +11,8 @@
   const KEY_ACTIVE_CENTER = 'saturn_active_center_v2';
   const KEY_CODES_CACHE = 'saturn_codes_cache_v2';
   const KEY_LOCAL_NOTES = 'saturn_local_notes_v1';
+  const AUTO_SYNC_INTERVAL_MS = 15000;
+  const FOCUS_SYNC_COOLDOWN_MS = 5000;
 
   const SAMPLE_NOTES = {
     parkinson:
@@ -47,6 +49,7 @@
     lastSyncText: document.getElementById('lastSyncText'),
     clearLocalNotesBtn: document.getElementById('clearLocalNotesBtn'),
     codesTableBody: document.getElementById('codesTableBody'),
+    loadingCodesState: document.getElementById('loadingCodesState'),
     emptyCodesState: document.getElementById('emptyCodesState'),
     dashboardFeedback: document.getElementById('dashboardFeedback'),
 
@@ -113,6 +116,11 @@
     activeCenter: '',
     filter: 'all',
     codes: [],
+    isLoadingCodes: false,
+    isSyncing: false,
+    lastSyncTimestamp: 0,
+    lastRenderedSignature: '',
+    autoSyncTimerId: null,
     activeStudyId: '',
     insertionMode: 'Manuale',
     submitNextAction: 'dashboard',
@@ -138,15 +146,33 @@
     } catch (_) {}
   }
 
+  function normalizeCenterKey(centerName) {
+    return String(centerName || '')
+      .replace(/[\u2012\u2013\u2014\u2015]/g, '-')
+      .replace(/\s*-\s*/g, ' - ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+  }
+
   function getCachedCodesForCenter(centerName) {
     const all = readJsonStorage(KEY_CODES_CACHE, {});
-    const list = all[centerName];
-    return Array.isArray(list) ? list : [];
+    const canonicalKey = normalizeCenterKey(centerName);
+    if (Array.isArray(all[canonicalKey])) return all[canonicalKey];
+    if (Array.isArray(all[centerName])) return all[centerName];
+    for (const [k, v] of Object.entries(all)) {
+      if (normalizeCenterKey(k) === canonicalKey && Array.isArray(v)) return v;
+    }
+    return [];
   }
 
   function saveCachedCodesForCenter(centerName, list) {
     const all = readJsonStorage(KEY_CODES_CACHE, {});
-    all[centerName] = list;
+    const canonicalKey = normalizeCenterKey(centerName);
+    all[canonicalKey] = list;
+    if (centerName !== canonicalKey && Object.prototype.hasOwnProperty.call(all, centerName)) {
+      delete all[centerName];
+    }
     writeJsonStorage(KEY_CODES_CACHE, all);
   }
 
@@ -458,6 +484,12 @@
     el.headerCenterBar.hidden = viewName === 'center' || !state.activeCenter;
     el.activeCenterLabel.textContent = state.activeCenter;
 
+    if (viewName === 'dashboard') {
+      startAutoSyncTimer();
+    } else {
+      stopAutoSyncTimer();
+    }
+
     if (viewName !== 'clinical') {
       clearRamVisitNote();
     }
@@ -626,6 +658,67 @@
     return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
   }
 
+  function getLocalDateKey(isoStr) {
+    const d = new Date(isoStr || Date.now());
+    if (Number.isNaN(d.getTime())) return 'unknown';
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function computeDailySequenceMap(codesList) {
+    const byDay = new Map();
+    codesList.forEach((c) => {
+      const dayKey = getLocalDateKey(c.created_at);
+      if (!byDay.has(dayKey)) byDay.set(dayKey, []);
+      byDay.get(dayKey).push(c);
+    });
+
+    const seqMap = new Map();
+    byDay.forEach((items) => {
+      const sortedAsc = [...items].sort((a, b) => {
+        const cmp = String(a.created_at || '').localeCompare(String(b.created_at || ''));
+        return cmp !== 0 ? cmp : String(a.study_id || '').localeCompare(String(b.study_id || ''));
+      });
+      sortedAsc.forEach((item, idx) => {
+        seqMap.set(item.study_id, idx + 1);
+      });
+    });
+    return seqMap;
+  }
+
+  function computeCodesSignature(codesList) {
+    return codesList
+      .map(
+        (c) =>
+          `${c.study_id}|${c.created_at}|${c.has_clinical ? 1 : 0}|${c.has_questionnaire ? 1 : 0}|${c.pendingSync ? 1 : 0}`
+      )
+      .join('\n');
+  }
+
+  function isUserEditingNote() {
+    const active = document.activeElement;
+    return Boolean(active && active.classList && active.classList.contains('note-input'));
+  }
+
+  function startAutoSyncTimer() {
+    stopAutoSyncTimer();
+    state.autoSyncTimerId = setInterval(() => {
+      if (state.view !== 'dashboard') return;
+      if (document.visibilityState !== 'visible') return;
+      if (state.isSyncing || isUserEditingNote()) return;
+      syncDashboardStatus({ silent: true });
+    }, AUTO_SYNC_INTERVAL_MS);
+  }
+
+  function stopAutoSyncTimer() {
+    if (state.autoSyncTimerId !== null) {
+      clearInterval(state.autoSyncTimerId);
+      state.autoSyncTimerId = null;
+    }
+  }
+
   function mergeBackendCodes(remoteCodes) {
     const byId = new Map();
     // 1. Inserisci codici remoti come fonte di verità sullo stato server
@@ -657,9 +750,12 @@
       String(b.created_at || '').localeCompare(String(a.created_at || ''))
     );
 
+    const prevSig = state.lastRenderedSignature;
+    const nextSig = computeCodesSignature(merged);
     state.codes = merged;
     saveCachedCodesForCenter(state.activeCenter, merged);
     pruneCompletedNotes(merged);
+    return prevSig !== nextSig;
   }
 
   async function retryPendingSyncCodes() {
@@ -682,25 +778,44 @@
     }
   }
 
-  async function syncDashboardStatus() {
-    if (!state.activeCenter) return;
-    el.refreshStatusBtn.disabled = true;
-    el.dashboardFeedback.classList.remove('is-error');
-    el.lastSyncText.textContent = 'Aggiornamento stato in corso…';
+  async function syncDashboardStatus(options = {}) {
+    const silent = Boolean(options && options.silent);
+    if (!state.activeCenter || state.isSyncing) return;
+
+    state.isSyncing = true;
+    const requestedCenter = state.activeCenter;
+    if (!silent) {
+      el.refreshStatusBtn.disabled = true;
+      el.dashboardFeedback.classList.remove('is-error');
+      el.lastSyncText.textContent = 'Aggiornamento stato in corso…';
+    }
 
     try {
       await retryPendingSyncCodes();
-      const data = await apiGet({ action: 'status', centro: state.activeCenter });
-      mergeBackendCodes(Array.isArray(data.codes) ? data.codes : []);
-      el.lastSyncText.textContent = `Ultimo aggiornamento: ${formatNowHHMM()}`;
-      el.dashboardFeedback.textContent = '';
+      const data = await apiGet({ action: 'status', centro: requestedCenter });
+      if (state.activeCenter !== requestedCenter) return;
+
+      const changed = mergeBackendCodes(Array.isArray(data.codes) ? data.codes : []);
+      state.isLoadingCodes = false;
+      state.lastSyncTimestamp = Date.now();
+      el.lastSyncText.textContent = `Aggiornamento automatico attivo · ${formatNowHHMM()}`;
+      if (!silent) el.dashboardFeedback.textContent = '';
+
+      if (!silent || changed || el.loadingCodesState.hidden === false) {
+        renderDashboard();
+      }
     } catch (err) {
-      el.lastSyncText.textContent = 'Dati locali in cache (sincronizzazione non riuscita)';
-      el.dashboardFeedback.classList.add('is-error');
-      el.dashboardFeedback.textContent = `Impossibile aggiornare lo stato dal server: ${err.message}.`;
+      if (state.activeCenter !== requestedCenter) return;
+      state.isLoadingCodes = false;
+      if (!silent) {
+        el.lastSyncText.textContent = 'Dati locali in cache (sincronizzazione non riuscita)';
+        el.dashboardFeedback.classList.add('is-error');
+        el.dashboardFeedback.textContent = `Impossibile aggiornare lo stato dal server: ${err.message}.`;
+        renderDashboard();
+      }
     } finally {
-      el.refreshStatusBtn.disabled = false;
-      renderDashboard();
+      state.isSyncing = false;
+      if (!silent) el.refreshStatusBtn.disabled = false;
     }
   }
 
@@ -715,19 +830,36 @@
       return true;
     });
 
+    const dailySeqMap = computeDailySequenceMap(state.codes);
     const notesMap = getLocalNotesMap();
     el.codesTableBody.innerHTML = '';
-    el.emptyCodesState.hidden = filtered.length > 0;
+
+    const showLoading = state.isLoadingCodes && state.codes.length === 0;
+    el.loadingCodesState.hidden = !showLoading;
+    el.emptyCodesState.hidden = showLoading || filtered.length > 0;
 
     filtered.forEach((item) => {
       const tr = document.createElement('tr');
 
-      // Col 1: Codice + orario
+      // Col 1: Progressivo giornaliero + Codice + orario
       const th = document.createElement('th');
       th.scope = 'row';
       const codeDiv = document.createElement('div');
       codeDiv.className = 'code-id mono tabular-nums';
-      codeDiv.textContent = item.study_id;
+
+      const seqNum = dailySeqMap.get(item.study_id);
+      if (seqNum) {
+        const seqBadge = document.createElement('span');
+        seqBadge.className = 'daily-seq tabular-nums';
+        seqBadge.title = 'Progressivo giornaliero del centro';
+        seqBadge.textContent = `#${seqNum}`;
+        codeDiv.appendChild(seqBadge);
+      }
+
+      const codeText = document.createElement('span');
+      codeText.textContent = item.study_id;
+      codeDiv.appendChild(codeText);
+
       if (item.pendingSync) {
         const syncSpan = document.createElement('span');
         syncSpan.className = 'sync-dot';
@@ -787,13 +919,13 @@
       qrBtn.type = 'button';
       qrBtn.className = 'btn btn-secondary btn-sm';
       qrBtn.dataset.openQr = item.study_id;
-      qrBtn.textContent = 'QR / Link';
+      qrBtn.textContent = 'Link questionario';
 
       const clinBtn = document.createElement('button');
       clinBtn.type = 'button';
       clinBtn.className = `btn btn-sm ${item.has_clinical ? 'btn-secondary' : 'btn-primary'}`;
       clinBtn.dataset.openClinical = item.study_id;
-      clinBtn.textContent = item.has_clinical ? 'Aggiorna scheda' : 'Compila scheda';
+      clinBtn.textContent = 'Scheda clinica';
 
       actWrap.append(qrBtn, clinBtn);
       tdAct.appendChild(actWrap);
@@ -801,18 +933,30 @@
       tr.append(th, tdQuest, tdClin, tdNote, tdAct);
       el.codesTableBody.appendChild(tr);
     });
+
+    state.lastRenderedSignature = computeCodesSignature(state.codes);
   }
 
   function enterDashboardForActiveCenter() {
+    state.filter = 'all';
+    document.querySelectorAll('.filter-btn').forEach((b) => {
+      b.classList.toggle('is-active', b.dataset.filter === 'all');
+    });
     state.codes = getCachedCodesForCenter(state.activeCenter);
+    state.isLoadingCodes = state.codes.length === 0;
+    state.lastRenderedSignature = '';
     pruneCompletedNotes(state.codes);
     renderDashboard();
     switchView('dashboard');
-    syncDashboardStatus();
+    syncDashboardStatus({ silent: false });
   }
 
   el.newCodeBtn.addEventListener('click', async () => {
-    if (!state.activeCenter) return;
+    if (!state.activeCenter) {
+      switchView('center');
+      loadCentersFromBackend();
+      return;
+    }
     const studyId = generateStudyToken();
     const createdAt = new Date().toISOString();
 
@@ -825,6 +969,7 @@
     };
 
     state.codes.unshift(newItem);
+    state.isLoadingCodes = false;
     saveCachedCodesForCenter(state.activeCenter, state.codes);
     renderDashboard();
 
@@ -846,7 +991,21 @@
     }
   });
 
-  el.refreshStatusBtn.addEventListener('click', syncDashboardStatus);
+  el.refreshStatusBtn.addEventListener('click', () => syncDashboardStatus({ silent: false }));
+
+  // Sincronizzazione immediata al ritorno sulla scheda / finestra (con cooldown 5s)
+  function triggerFocusSync() {
+    if (state.view !== 'dashboard') return;
+    if (document.visibilityState !== 'visible') return;
+    if (state.isSyncing || isUserEditingNote()) return;
+    if (Date.now() - state.lastSyncTimestamp < FOCUS_SYNC_COOLDOWN_MS) return;
+    syncDashboardStatus({ silent: true });
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') triggerFocusSync();
+  });
+  window.addEventListener('focus', triggerFocusSync);
 
   el.clearLocalNotesBtn.addEventListener('click', () => {
     clearCenterLocalNotes();
@@ -1100,10 +1259,19 @@
     }
     const altraClean = altraRaw ? window.SaturnNLP.deidentifyText(altraRaw).cleanText.slice(0, 120) : '';
 
+    if (!state.activeCenter) {
+      el.submitFeedback.classList.add('is-error');
+      el.submitFeedback.textContent = 'Selezionare prima un centro di raccolta.';
+      switchView('center');
+      loadCentersFromBackend();
+      return;
+    }
+
     const studyId = state.activeStudyId || generateStudyToken();
     const payload = {
       action: 'submit_clinical',
       study_id: studyId,
+      centro_nome: state.activeCenter,
       centro_anonimo: state.activeCenter,
       eta: Number(el.etaInput.value),
       sesso: el.sessoSelect.value,
