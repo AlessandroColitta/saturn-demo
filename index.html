@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Studio SATURN — Raccolta Clinica Anonima</title>
-  <link rel="stylesheet" href="styles.css?v=2.3" />
+  <link rel="stylesheet" href="styles.css?v=2.4" />
 </head>
 <body>
   <header class="topbar">
@@ -290,8 +290,8 @@
                 <label class="check-item" data-comorb-wrap="dislipidemia"><input type="checkbox" id="comorbDisl" /> Dislipidemia</label>
                 <label class="check-item" data-comorb-wrap="diabete"><input type="checkbox" id="comorbDiab" /> Diabete mellito</label>
                 <label class="check-item" data-comorb-wrap="obesita"><input type="checkbox" id="comorbObes" /> Obesità (BMI ≥ 30)</label>
-                <label class="check-item" data-comorb-wrap="insufficienza_renale"><input type="checkbox" id="comorbDisl" /> Insufficienza renale</label>
-                <label class="check-item" data-comorb-wrap="tiroide"><input type="checkbox" id="comorbDisl" /> Patologia tiroidea</label>
+                <label class="check-item" data-comorb-wrap="insufficienza_renale"><input type="checkbox" id="comorbRenale" /> Insufficienza renale</label>
+                <label class="check-item" data-comorb-wrap="tiroide"><input type="checkbox" id="comorbTiroide" /> Patologia tiroidea</label>
               </div>
             </fieldset>
 
@@ -311,14 +311,14 @@
               
               <div class="field comorb-other-field">
                 <label for="comorbAltraInput">Altra patologia rilevante (specificare)</label>
-                <span id="comorbAltraHint" class="hint">Facoltativo. Indicare solo il nome della patologia (es. BPCO, insufficienza renale cronica); eventuali dati identificativi vengono rimossi localmente.</span>
+                <span id="comorbAltraHint" class="hint">Facoltativo. Indicare solo il nome della patologia (es. BPCO, OSAS); eventuali dati identificativi vengono rimossi localmente.</span>
                 <input
                   type="text"
                   id="comorbAltraInput"
                   name="comorb_altra"
                   maxlength="120"
                   aria-describedby="comorbAltraHint"
-                  placeholder="Es. BPCO, insufficienza renale cronica"
+                  placeholder="Es. BPCO, OSAS"
                 />
                 <div id="comorbAltraPiiMsg" class="field-inline-msg" hidden></div>
               </div>
@@ -424,7 +424,7 @@
   </dialog>
 
   <script src="qrcode.js"></script>
-  <script src="nlp-engine.js?v=2.3"></script>
-  <script src="app.js?v=2.3"></script>
+  <script src="nlp-engine.js?v=2.4"></script>
+  <script src="app.js?v=2.4"></script>
 </body>
 </html>

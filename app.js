@@ -82,6 +82,8 @@
     comorbDisl: document.getElementById('comorbDisl'),
     comorbDiab: document.getElementById('comorbDiab'),
     comorbObes: document.getElementById('comorbObes'),
+    comorbRenale: document.getElementById('comorbRenale'),
+    comorbTiroide: document.getElementById('comorbTiroide'),
     comorbIctusIsc: document.getElementById('comorbIctusIsc'),
     comorbIctusEmo: document.getElementById('comorbIctusEmo'),
     comorbTia: document.getElementById('comorbTia'),
@@ -1228,6 +1230,8 @@
     el.comorbDisl.checked = Boolean(res.comorb_dislipidemia);
     el.comorbDiab.checked = Boolean(res.comorb_diabete);
     el.comorbObes.checked = Boolean(res.comorb_obesita);
+    el.comorbRenale.checked = Boolean(res.comorb_insufficienza_renale);
+    el.comorbTiroide.checked = Boolean(res.comorb_tiroide);
     el.comorbIctusIsc.checked = Boolean(res.comorb_ictus_ischemico);
     el.comorbIctusEmo.checked = Boolean(res.comorb_ictus_emorragico);
     el.comorbTia.checked = Boolean(res.comorb_tia);
@@ -1361,6 +1365,8 @@
       comorb_dislipidemia: el.comorbDisl.checked,
       comorb_diabete: el.comorbDiab.checked,
       comorb_obesita: el.comorbObes.checked,
+      comorb_insufficienza_renale: el.comorbRenale.checked,
+      comorb_tiroide: el.comorbTiroide.checked,
       comorb_ictus_ischemico: el.comorbIctusIsc.checked,
       comorb_ictus_emorragico: el.comorbIctusEmo.checked,
       comorb_tia: el.comorbTia.checked,

@@ -46,7 +46,10 @@ const CLINIC_HEADERS = [
   'Comorb_Valvulopatia',
   'Comorb_Aritmie',
   'Comorb_Vasculopatia_Periferica',
-  'Comorb_Altra'
+  'Comorb_Altra',
+  // Colonne 24-25 (v2.4, aggiunte in coda per retrocompatibilita')
+  'Comorb_Insufficienza_Renale',
+  'Comorb_Patologia_Tiroidea'
 ];
 
 const CENTERS_HEADERS = ['Centro_Nome', 'Creato_UTC'];
@@ -689,7 +692,9 @@ function doPost(e) {
         _boolIt(payload.comorb_valvulopatia),
         _boolIt(payload.comorb_aritmie),
         _boolIt(payload.comorb_vasculopatia_periferica),
-        String(payload.comorb_altra || '').replace(/[\r\n\t]+/g, ' ').trim().slice(0, 120)
+        String(payload.comorb_altra || '').replace(/[\r\n\t]+/g, ' ').trim().slice(0, 120),
+        _boolIt(payload.comorb_insufficienza_renale),
+        _boolIt(payload.comorb_tiroide)
       ];
 
       // Upsert su Study_ID (colonna B, indice 1)

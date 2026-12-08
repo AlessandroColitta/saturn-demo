@@ -144,6 +144,8 @@
     'non evidenza di', 'non segni di', 'non storia di', 'non noto', 'non nota', 'non iperteso', 'non ipertesa',
     'non diabetico', 'non diabetica', 'non obeso', 'non obesa', 'non dislipidemico', 'non dislipidemica',
     'non cardiopatico', 'non cardiopatica', 'non aritmico', 'non aritmica', 'mai ictus', 'mai avuto',
+    'non nefropatico', 'non nefropatica', 'non distiroideo', 'non distiroidea',
+    'funzione renale nella norma', 'funzione tiroidea nella norma',
     'nessun evento', 'nessuna storia di', 'non riferisce episodi',
     'assenza di', 'in assenza di', 'privo di', 'priva di', 'esente da', 'libero da', 'libera da',
     'esclude', 'escluso', 'esclusa', 'esclusi', 'si esclude', 'senza', 'sospeso', 'sospesa', 'interrotto', 'interrotta',
@@ -221,18 +223,20 @@
   ];
 
   const COMORBIDITY_LABELS = {
-    ipertensione: 'Ipertensione arteriosa',
     dislipidemia: 'Dislipidemia',
     diabete: 'Diabete mellito',
     obesita: 'Obesità (BMI ≥ 30)',
+    insufficienza_renale: 'Insufficienza renale',
+    tiroide: 'Patologia tiroidea',
+    ipertensione: 'Ipertensione arteriosa',
     ictus_ischemico: 'Ictus ischemico',
     ictus_emorragico: 'Ictus emorragico',
     tia: 'TIA',
-    cardiopatia_ischemica: 'Cardiopatia ischemica / pregresso IMA',
+    cardiopatia_ischemica: 'Cardiopatia ischemica',
     insufficienza_cardiaca: 'Insufficienza cardiaca',
     valvulopatia: 'Patologia cardiaca valvolare',
     aritmie: 'Aritmie cardiache (es. FA)',
-    vasculopatia_periferica: 'Vasculopatia periferica / stenosi carotidea'
+    vasculopatia_periferica: 'Vasculopatia periferica, inclusa ateromasia carotidea'
   };
 
   const COMORBIDITY_RULES = {
@@ -276,6 +280,30 @@
         /\bobesit[aà]\b/i, /\bobeso\b/i, /\bobesa\b/i, /\bsovrappeso marcato\b/i
       ],
       proxies: []
+    },
+    insufficienza_renale: {
+      direct: [
+        /\binsufficienza\s+renale(?:\s+(?:cronica|lieve|moderata|severa|terminale))?\b/i,
+        /\bmalattia\s+renale\s+cronica\b/i, /\birc\b/i, /\bckd\b/i, /\bmrc\b/i,
+        /\bnefropatia\b/i, /\bdialisi\b/i, /\bemodialisi\b/i, /\btrapianto\s+renale\b/i,
+        /\bridott[oa]\s+filtrato\s+glomerulare\b/i
+      ],
+      proxies: [
+        /\beritropoietina\b/i, /\bepoetina\b/i, /\bdarbepoetina\b/i, /\bsevelamer\b/i, /\bcalcitriolo\b/i
+      ]
+    },
+    tiroide: {
+      direct: [
+        /\bpatologia\s+tiroidea\b/i, /\btireopatia\b/i, /\btiroidopatia\b/i, /\bdistiroidismo\b/i,
+        /\bipotiroidismo(?:\s+subclinico)?\b/i, /\bipertiroidismo(?:\s+subclinico)?\b/i,
+        /\btiroidite(?:\s+di\s+hashimoto|\s+autoimmune)?\b/i, /\bhashimoto\b/i,
+        /\bbasedow\b/i, /\bgraves\b/i, /\bgozzo\b/i, /\bnodul[oi]\s+tiroide[oi]\b/i,
+        /\btiroidectomia\b/i, /\bemitiroidectomia\b/i
+      ],
+      proxies: [
+        /\blevotiroxina\b/i, /\beutirox\b/i, /\btirosint\b/i, /\bsyntroxine\b/i, /\btiche\b/i,
+        /\bmetimazolo\b/i, /\btapazole\b/i, /\bpropiltiouracile\b/i, /\bliotironina\b/i
+      ]
     },
 
     // --- Gruppo 2: Patologie cardio-cerebrovascolari ---
@@ -626,6 +654,8 @@
       dislipidemia: false,
       diabete: false,
       obesita: false,
+      insufficienza_renale: false,
+      tiroide: false,
       ictus_ischemico: false,
       ictus_emorragico: false,
       tia: false,
@@ -944,6 +974,8 @@
         comorb_dislipidemia: false,
         comorb_diabete: false,
         comorb_obesita: false,
+        comorb_insufficienza_renale: false,
+        comorb_tiroide: false,
         comorb_ictus_ischemico: false,
         comorb_ictus_emorragico: false,
         comorb_tia: false,
@@ -992,6 +1024,8 @@
       comorb_dislipidemia: comorb.dislipidemia,
       comorb_diabete: comorb.diabete,
       comorb_obesita: comorb.obesita,
+      comorb_insufficienza_renale: comorb.insufficienza_renale,
+      comorb_tiroide: comorb.tiroide,
       comorb_ictus_ischemico: comorb.ictus_ischemico,
       comorb_ictus_emorragico: comorb.ictus_emorragico,
       comorb_tia: comorb.tia,
