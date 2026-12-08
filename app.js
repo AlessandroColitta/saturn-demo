@@ -11,8 +11,8 @@
   const KEY_ACTIVE_CENTER = 'saturn_active_center_v2';
   const KEY_CODES_CACHE = 'saturn_codes_cache_v2';
   const KEY_LOCAL_NOTES = 'saturn_local_notes_v1';
-  const AUTO_SYNC_INTERVAL_MS = 15000;
-  const FOCUS_SYNC_COOLDOWN_MS = 5000;
+  const AUTO_SYNC_INTERVAL_MS = 5000;
+  const FOCUS_SYNC_COOLDOWN_MS = 2500;
 
   const SAMPLE_NOTES = {
     parkinson:
@@ -458,7 +458,8 @@
   async function apiGet(params) {
     const url = new URL(WEB_APP_URL);
     Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, String(v)));
-    const resp = await fetch(url.toString(), { method: 'GET' });
+    url.searchParams.set('_t', String(Date.now()));
+    const resp = await fetch(url.toString(), { method: 'GET', cache: 'no-store' });
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     const json = await resp.json();
     if (!json.ok) throw new Error(json.error || 'Risposta non valida dal backend');
@@ -716,12 +717,27 @@
     return Boolean(active && active.classList && active.classList.contains('note-input'));
   }
 
+  function isAnyModalOpen() {
+    return Boolean(
+      (el.qrDialog && el.qrDialog.open) ||
+        (el.deleteConfirmDialog && el.deleteConfirmDialog.open)
+    );
+  }
+
+  function canRunAutoSync() {
+    return (
+      state.view === 'dashboard' &&
+      document.visibilityState === 'visible' &&
+      !state.isSyncing &&
+      !isUserEditingNote() &&
+      !isAnyModalOpen()
+    );
+  }
+
   function startAutoSyncTimer() {
     stopAutoSyncTimer();
     state.autoSyncTimerId = setInterval(() => {
-      if (state.view !== 'dashboard') return;
-      if (document.visibilityState !== 'visible') return;
-      if (state.isSyncing || isUserEditingNote()) return;
+      if (!canRunAutoSync()) return;
       syncDashboardStatus({ silent: true });
     }, AUTO_SYNC_INTERVAL_MS);
   }
@@ -746,16 +762,16 @@
       });
     });
 
-    // 2. Preserva eventuali codici locali ancora in attesa di sync
+    // 2. Preserva solo eventuali codici locali ancora in attesa di sync (non risuscita codici eliminati dal server)
     const localCached = getCachedCodesForCenter(state.activeCenter);
     localCached.forEach((lc) => {
-      if (!byId.has(lc.study_id)) {
+      if (lc.pendingSync && !byId.has(lc.study_id)) {
         byId.set(lc.study_id, {
           study_id: lc.study_id,
           created_at: lc.created_at || '',
           has_clinical: Boolean(lc.has_clinical),
           has_questionnaire: Boolean(lc.has_questionnaire),
-          pendingSync: Boolean(lc.pendingSync)
+          pendingSync: true
         });
       }
     });
@@ -866,7 +882,7 @@
         const seqBadge = document.createElement('span');
         seqBadge.className = 'daily-seq tabular-nums';
         seqBadge.title = 'Progressivo giornaliero del centro';
-        seqBadge.textContent = `#${seqNum}`;
+        seqBadge.textContent = String(seqNum);
         codeDiv.appendChild(seqBadge);
       }
 
@@ -889,7 +905,7 @@
       const tdQuest = document.createElement('td');
       const qBadge = document.createElement('span');
       qBadge.className = `status-badge ${item.has_questionnaire ? 'status-done' : 'status-pending'}`;
-      qBadge.textContent = item.has_questionnaire ? 'Compilato' : 'In attesa';
+      qBadge.textContent = item.has_questionnaire ? 'Inviato' : 'Da compilare';
       tdQuest.appendChild(qBadge);
 
       // Col 3: Stato Scheda Clinica
@@ -937,7 +953,7 @@
 
       const clinBtn = document.createElement('button');
       clinBtn.type = 'button';
-      clinBtn.className = `btn btn-sm ${item.has_clinical ? 'btn-secondary' : 'btn-primary'}`;
+      clinBtn.className = 'btn btn-secondary btn-sm';
       clinBtn.dataset.openClinical = item.study_id;
       clinBtn.textContent = 'Scheda clinica';
 
@@ -1013,11 +1029,9 @@
 
   el.refreshStatusBtn.addEventListener('click', () => syncDashboardStatus({ silent: false }));
 
-  // Sincronizzazione immediata al ritorno sulla scheda / finestra (con cooldown 5s)
+  // Sincronizzazione immediata al ritorno sulla scheda / finestra (con cooldown 2.5s)
   function triggerFocusSync() {
-    if (state.view !== 'dashboard') return;
-    if (document.visibilityState !== 'visible') return;
-    if (state.isSyncing || isUserEditingNote()) return;
+    if (!canRunAutoSync()) return;
     if (Date.now() - state.lastSyncTimestamp < FOCUS_SYNC_COOLDOWN_MS) return;
     syncDashboardStatus({ silent: true });
   }
@@ -1176,7 +1190,7 @@
 
     el.clinicalStudyId.textContent = studyId;
     const questDone = Boolean(rec && rec.has_questionnaire);
-    el.clinicalQuestBadge.textContent = questDone ? 'Questionario: Compilato' : 'Questionario: In attesa';
+    el.clinicalQuestBadge.textContent = questDone ? 'Questionario: Inviato' : 'Questionario: Da compilare';
     el.clinicalQuestBadge.className = `status-badge ${questDone ? 'status-done' : 'status-pending'}`;
 
     const alreadySubmitted = Boolean(rec && rec.has_clinical);
