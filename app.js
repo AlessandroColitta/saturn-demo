@@ -96,6 +96,7 @@
     sonnoCircadiano: document.getElementById('sonnoCircadiano'),
     sonnoRespiratorio: document.getElementById('sonnoRespiratorio'),
     sonnoIpersonnia: document.getElementById('sonnoIpersonnia'),
+    sonnoRbd: document.getElementById('sonnoRbd'),
     sonnoParasonniaRem: document.getElementById('sonnoParasonniaRem'),
     sonnoParasonniaNrem: document.getElementById('sonnoParasonniaNrem'),
     currentMedsList: document.getElementById('currentMedsList'),
@@ -1167,7 +1168,7 @@
 
     const itemsText = proxyList.map((p) => `${p.label} (da «${p.matchedTerm}»)`);
     el.proxyReviewDetail.textContent =
-      `Le seguenti comorbidità sono state precompilate solo tramite terapia farmacologica: ${itemsText.join('; ')}. Verificare e confermare prima del salvataggio.`;
+      `Le seguenti comorbidità sono state precompilate tramite proxy terapeutico: ${itemsText.join('; ')}. Verificare prima del salvataggio.`;
     el.proxyReviewBanner.hidden = false;
 
     proxyList.forEach((p) => {
@@ -1444,6 +1445,7 @@
     el.sonnoCircadiano.checked = Boolean(res.sonno_ritmo_circadiano);
     el.sonnoRespiratorio.checked = Boolean(res.sonno_respiratorio);
     el.sonnoIpersonnia.checked = Boolean(res.sonno_ipersonnia_centrale);
+    el.sonnoRbd.checked = Boolean(res.sonno_rbd);
     el.sonnoParasonniaRem.checked = Boolean(res.sonno_parasonnia_rem);
     el.sonnoParasonniaNrem.checked = Boolean(res.sonno_parasonnia_nrem);
 
@@ -1620,6 +1622,7 @@
       sonno_ritmo_circadiano: el.sonnoCircadiano.checked,
       sonno_respiratorio: el.sonnoRespiratorio.checked,
       sonno_ipersonnia_centrale: el.sonnoIpersonnia.checked,
+      sonno_rbd: el.sonnoRbd.checked,
       sonno_parasonnia_rem: el.sonnoParasonniaRem.checked,
       sonno_parasonnia_nrem: el.sonnoParasonniaNrem.checked,
       classe_farmaco: primaryMed.classe_farmaco,

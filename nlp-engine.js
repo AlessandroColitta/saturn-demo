@@ -518,12 +518,13 @@
   };
 
   const SLEEP_DISORDER_LABELS = {
-    rls: 'Sindrome delle gambe senza riposo (RLS)',
+    rls: 'Sindrome delle gambe senza riposo',
     altro_movimento_sonno: 'Altro disturbo del movimento in sonno',
     ritmo_circadiano: 'Disturbo del ritmo circadiano',
     respiratorio_sonno: 'Disturbo respiratorio in sonno (es. OSAS)',
     ipersonnia_centrale: 'Ipersonnia centrale',
-    parasonnia_rem: 'Parasonnia REM (es. RBD)',
+    rbd: 'Disturbo comportamentale in sonno REM (RBD)',
+    parasonnia_rem: 'Altra parasonnia REM',
     parasonnia_nrem: 'Parasonnia NREM'
   };
 
@@ -572,11 +573,17 @@
         /\bsolriamfetol\b/i, /\bsunosi\b/i, /\bsodio\s+oxibato\b/i, /\bxyrem\b/i
       ]
     },
+    rbd: {
+      direct: [
+        /\brbd\b/i, /\brem\s+sleep\s+behavior\b/i,
+        /\bdisturbo\s+(?:del\s+)?comportament[oa](?:le)?\s+in\s+sonno\s+rem\b/i
+      ],
+      proxies: []
+    },
     parasonnia_rem: {
       direct: [
-        /\bparasonnia\s+rem\b/i, /\brbd\b/i, /\brem\s+sleep\s+behavior\b/i,
-        /\bdisturbo\s+comportamentale\s+in\s+sonno\s+rem\b/i, /\bparalisi\s+del\s+sonno\b/i,
-        /\bincubi\s+ricorrenti\b/i
+        /\bparasonnia\s+rem\b/i, /\bparalisi\s+del\s+sonno\b/i,
+        /\bincubi\s+ricorrenti\b/i, /\bdisturbo\s+da\s+incubi\b/i
       ],
       proxies: []
     },
@@ -1087,6 +1094,7 @@
       ritmo_circadiano: false,
       respiratorio_sonno: false,
       ipersonnia_centrale: false,
+      rbd: false,
       parasonnia_rem: false,
       parasonnia_nrem: false,
       evidence: [],
@@ -1487,6 +1495,7 @@
         sonno_ritmo_circadiano: false,
         sonno_respiratorio: false,
         sonno_ipersonnia_centrale: false,
+        sonno_rbd: false,
         sonno_parasonnia_rem: false,
         sonno_parasonnia_nrem: false,
         classe_farmaco: '',
@@ -1573,6 +1582,7 @@
       sonno_ritmo_circadiano: sleep.ritmo_circadiano,
       sonno_respiratorio: sleep.respiratorio_sonno,
       sonno_ipersonnia_centrale: sleep.ipersonnia_centrale,
+      sonno_rbd: sleep.rbd,
       sonno_parasonnia_rem: sleep.parasonnia_rem,
       sonno_parasonnia_nrem: sleep.parasonnia_nrem,
       classe_farmaco: med.classe_farmaco,

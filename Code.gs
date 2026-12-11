@@ -67,7 +67,9 @@ const CLINIC_HEADERS = [
   'Farmaci_Attuali_N',
   'Farmaci_Attuali_Classi',
   'Farmaci_Attuali_Molecole',
-  'Farmaci_Attuali_Durate_Mesi'
+  'Farmaci_Attuali_Durate_Mesi',
+  // Colonna 41 (v2.9, RBD separato da Altra parasonnia REM)
+  'Sonno_RBD'
 ];
 
 const CENTERS_HEADERS = ['Centro_Nome', 'Creato_UTC'];
@@ -759,7 +761,8 @@ function doPost(e) {
         medsList.length,
         medsClassesJoined,
         medsMolsJoined,
-        medsDursJoined
+        medsDursJoined,
+        _boolIt(payload.sonno_rbd)
       ];
 
       // Upsert su Study_ID (colonna B, indice 1)

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Studio SATURN — Raccolta Clinica Anonima</title>
-  <link rel="stylesheet" href="styles.css?v=2.8" />
+  <link rel="stylesheet" href="styles.css?v=2.9" />
 </head>
 <body>
   <header class="topbar">
@@ -317,9 +317,9 @@
               </div>
             </div>
 
-            <!-- BANNER REVISIONE CLINICA OBBLIGATORIA PER PROXY FARMACOLOGICI -->
+            <!-- BANNER REVISIONE CLINICA OBBLIGATORIA PER PROXY TERAPEUTICI -->
             <div id="proxyReviewBanner" class="inline-alert alert-warn" role="alert" hidden>
-              <strong>Compilazione tramite proxy farmacologico — revisione clinica necessaria.</strong>
+              <strong>Compilazione tramite proxy terapeutico — revisione clinica necessaria.</strong>
               <p id="proxyReviewDetail" class="alert-sub"></p>
             </div>
 
@@ -363,12 +363,13 @@
             <fieldset class="comorb-group">
               <legend>Disturbi del sonno comorbidi</legend>
               <div class="checkbox-grid">
-                <label class="check-item" data-comorb-wrap="rls"><input type="checkbox" id="sonnoRls" /> Sindrome delle gambe senza riposo (RLS)</label>
+                <label class="check-item" data-comorb-wrap="rls"><input type="checkbox" id="sonnoRls" /> Sindrome delle gambe senza riposo</label>
                 <label class="check-item" data-comorb-wrap="altro_movimento_sonno"><input type="checkbox" id="sonnoAltroMov" /> Altro disturbo del movimento in sonno</label>
                 <label class="check-item" data-comorb-wrap="ritmo_circadiano"><input type="checkbox" id="sonnoCircadiano" /> Disturbo del ritmo circadiano</label>
                 <label class="check-item" data-comorb-wrap="respiratorio_sonno"><input type="checkbox" id="sonnoRespiratorio" /> Disturbo respiratorio in sonno (es. OSAS)</label>
                 <label class="check-item" data-comorb-wrap="ipersonnia_centrale"><input type="checkbox" id="sonnoIpersonnia" /> Ipersonnia centrale</label>
-                <label class="check-item" data-comorb-wrap="parasonnia_rem"><input type="checkbox" id="sonnoParasonniaRem" /> Parasonnia REM (es. RBD)</label>
+                <label class="check-item" data-comorb-wrap="rbd"><input type="checkbox" id="sonnoRbd" /> Disturbo comportamentale in sonno REM (RBD)</label>
+                <label class="check-item" data-comorb-wrap="parasonnia_rem"><input type="checkbox" id="sonnoParasonniaRem" /> Altra parasonnia REM</label>
                 <label class="check-item" data-comorb-wrap="parasonnia_nrem"><input type="checkbox" id="sonnoParasonniaNrem" /> Parasonnia NREM</label>
               </div>
             </fieldset>
@@ -484,7 +485,7 @@
   </dialog>
 
   <script src="qrcode.js"></script>
-  <script src="nlp-engine.js?v=2.8"></script>
-  <script src="app.js?v=2.8"></script>
+  <script src="nlp-engine.js?v=2.9"></script>
+  <script src="app.js?v=2.9"></script>
 </body>
 </html>
