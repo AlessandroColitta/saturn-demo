@@ -98,10 +98,8 @@
     sonnoIpersonnia: document.getElementById('sonnoIpersonnia'),
     sonnoParasonniaRem: document.getElementById('sonnoParasonniaRem'),
     sonnoParasonniaNrem: document.getElementById('sonnoParasonniaNrem'),
-    classeFarmacoSelect: document.getElementById('classeFarmacoSelect'),
-    molecolaInput: document.getElementById('molecolaInput'),
-    durataInput: document.getElementById('durataInput'),
-    durataFieldWrap: document.getElementById('durataFieldWrap'),
+    currentMedsList: document.getElementById('currentMedsList'),
+    addMedBtn: document.getElementById('addMedBtn'),
     prevCountInput: document.getElementById('prevCountInput'),
     prevMoleculesInput: document.getElementById('prevMoleculesInput'),
     saveClinicalBtn: document.getElementById('saveClinicalBtn'),
@@ -1178,9 +1176,206 @@
     });
   }
 
+  const DRUG_CLASS_OPTIONS = [
+    { value: 'Benzodiazepine', label: 'Benzodiazepine' },
+    { value: 'Z-drugs', label: 'Z-drugs' },
+    { value: 'Antidepressivi sedativi a basso dosaggio', label: 'Antidepressivi sedativi a basso dosaggio' },
+    { value: "Antagonisti dei recettori dell'orexina (DORA)", label: "Antagonisti dei recettori dell'orexina (DORA)" },
+    { value: 'Melatonina RP', label: 'Melatonina' },
+    { value: 'Antipsicotici / altri off-label', label: 'Antipsicotici / altri off-label' }
+  ];
+
+  let medRowSeq = 0;
+
+  function createMedRowElement(index, data = {}) {
+    medRowSeq += 1;
+    const uid = medRowSeq;
+    const card = document.createElement('div');
+    card.className = 'med-row-card';
+    card.dataset.medRow = '1';
+
+    const head = document.createElement('div');
+    head.className = 'med-row-head';
+
+    const titleWrap = document.createElement('div');
+    titleWrap.style.display = 'inline-flex';
+    titleWrap.style.alignItems = 'center';
+    titleWrap.style.gap = '8px';
+
+    const title = document.createElement('span');
+    title.className = 'med-row-title';
+    title.textContent = `Farmaco ${index + 1}`;
+    titleWrap.appendChild(title);
+
+    if (data.ambiguous) {
+      const amb = document.createElement('span');
+      amb.className = 'med-row-ambiguous';
+      amb.textContent = 'Verificare indicazione per insonnia';
+      titleWrap.appendChild(amb);
+    }
+
+    const removeBtn = document.createElement('button');
+    removeBtn.type = 'button';
+    removeBtn.className = 'btn btn-danger-ghost btn-sm';
+    removeBtn.dataset.removeMedRow = '1';
+    removeBtn.textContent = 'Rimuovi';
+
+    head.append(titleWrap, removeBtn);
+
+    const grid = document.createElement('div');
+    grid.className = 'form-grid-3';
+
+    // 1. Classe farmaco (obbligatoria)
+    const classField = document.createElement('div');
+    classField.className = 'field';
+    const classId = `medClass_${uid}`;
+    const classErrId = `medClassErr_${uid}`;
+    const classLabel = document.createElement('label');
+    classLabel.htmlFor = classId;
+    classLabel.textContent = 'Classe farmaco *';
+
+    const classSelect = document.createElement('select');
+    classSelect.id = classId;
+    classSelect.required = true;
+    classSelect.dataset.medClass = '1';
+    classSelect.dataset.error = classErrId;
+
+    const emptyOpt = document.createElement('option');
+    emptyOpt.value = '';
+    emptyOpt.textContent = 'Seleziona…';
+    classSelect.appendChild(emptyOpt);
+
+    DRUG_CLASS_OPTIONS.forEach((opt) => {
+      const o = document.createElement('option');
+      o.value = opt.value;
+      o.textContent = opt.label;
+      classSelect.appendChild(o);
+    });
+    classSelect.value = data.classe_farmaco || '';
+
+    const classErr = document.createElement('div');
+    classErr.id = classErrId;
+    classErr.className = 'error-msg';
+    classErr.textContent = 'Selezionare la classe farmacologica.';
+    classField.append(classLabel, classSelect, classErr);
+
+    // 2. Molecola (facoltativa)
+    const molField = document.createElement('div');
+    molField.className = 'field';
+    const molId = `medMol_${uid}`;
+    const molLabel = document.createElement('label');
+    molLabel.htmlFor = molId;
+    molLabel.textContent = 'Molecola / Principio attivo';
+
+    const molInput = document.createElement('input');
+    molInput.type = 'text';
+    molInput.id = molId;
+    molInput.maxLength = 80;
+    molInput.placeholder = 'Es. Zolpidem, Daridorexant';
+    molInput.dataset.medMolecule = '1';
+    molInput.value = data.molecola || '';
+    molField.append(molLabel, molInput);
+
+    // 3. Durata terapia in mesi (obbligatoria)
+    const durField = document.createElement('div');
+    durField.className = 'field';
+    if (data.flagDurationConfirm) durField.classList.add('field-confirm');
+    const durId = `medDur_${uid}`;
+    const durErrId = `medDurErr_${uid}`;
+    const durLabel = document.createElement('label');
+    durLabel.htmlFor = durId;
+    durLabel.textContent = 'Durata terapia (mesi) *';
+
+    const durInput = document.createElement('input');
+    durInput.type = 'number';
+    durInput.id = durId;
+    durInput.min = '0';
+    durInput.max = '600';
+    durInput.required = true;
+    durInput.placeholder = 'Es. 12';
+    durInput.dataset.medDuration = '1';
+    durInput.dataset.error = durErrId;
+    durInput.value = data.durata_mesi !== undefined && data.durata_mesi !== null ? String(data.durata_mesi) : '';
+
+    const durErr = document.createElement('div');
+    durErr.id = durErrId;
+    durErr.className = 'error-msg';
+    durErr.textContent = 'Inserire la durata in mesi (valore ≥ 0).';
+    durField.append(durLabel, durInput, durErr);
+
+    grid.append(classField, molField, durField);
+    card.append(head, grid);
+
+    syncAria(classSelect);
+    syncAria(durInput);
+    return card;
+  }
+
+  function renumberMedRows() {
+    const rows = el.currentMedsList.querySelectorAll('[data-med-row]');
+    rows.forEach((row, idx) => {
+      const title = row.querySelector('.med-row-title');
+      if (title) title.textContent = `Farmaco ${idx + 1}`;
+    });
+  }
+
+  function renderCurrentMeds(medsArray) {
+    el.currentMedsList.innerHTML = '';
+    const list = Array.isArray(medsArray) && medsArray.length > 0 ? medsArray : [{}];
+    list.forEach((m, idx) => {
+      el.currentMedsList.appendChild(createMedRowElement(idx, m));
+    });
+  }
+
+  function collectCurrentMeds() {
+    const rows = el.currentMedsList.querySelectorAll('[data-med-row]');
+    const list = [];
+    rows.forEach((row) => {
+      const cls = row.querySelector('[data-med-class]')?.value || '';
+      const molRaw = row.querySelector('[data-med-molecule]')?.value.trim() || '';
+      const molClean = molRaw ? window.SaturnNLP.deidentifyText(molRaw).cleanText.slice(0, 80) : '';
+      const durVal = row.querySelector('[data-med-duration]')?.value;
+      list.push({
+        classe_farmaco: cls,
+        molecola: molClean,
+        durata_mesi: durVal !== '' && durVal !== undefined ? Number(durVal) : null
+      });
+    });
+    return list;
+  }
+
+  el.addMedBtn.addEventListener('click', () => {
+    const count = el.currentMedsList.querySelectorAll('[data-med-row]').length;
+    const row = createMedRowElement(count, {});
+    el.currentMedsList.appendChild(row);
+    row.querySelector('[data-med-class]')?.focus();
+  });
+
+  el.currentMedsList.addEventListener('click', (e) => {
+    const rmBtn = e.target.closest('[data-remove-med-row]');
+    if (!rmBtn) return;
+    const row = rmBtn.closest('[data-med-row]');
+    if (!row) return;
+    const allRows = el.currentMedsList.querySelectorAll('[data-med-row]');
+    if (allRows.length <= 1) {
+      // Se resta un solo farmaco, svuota i campi così il clinico può rimuovere un inserimento improprio
+      const cls = row.querySelector('[data-med-class]');
+      const mol = row.querySelector('[data-med-molecule]');
+      const dur = row.querySelector('[data-med-duration]');
+      if (cls) cls.value = '';
+      if (mol) mol.value = '';
+      if (dur) dur.value = '';
+      row.querySelector('.med-row-ambiguous')?.remove();
+      row.querySelector('.field-confirm')?.classList.remove('field-confirm');
+    } else {
+      row.remove();
+      renumberMedRows();
+    }
+  });
+
   function resetClinicalFormFields() {
     el.saturnForm.reset();
-    el.durataFieldWrap.classList.remove('field-confirm');
+    renderCurrentMeds([]);
     el.comorbAltraPiiMsg.hidden = true;
     el.comorbAltraPiiMsg.textContent = '';
     el.submitFeedback.textContent = '';
@@ -1252,10 +1447,24 @@
     el.sonnoParasonniaRem.checked = Boolean(res.sonno_parasonnia_rem);
     el.sonnoParasonniaNrem.checked = Boolean(res.sonno_parasonnia_nrem);
 
-    el.classeFarmacoSelect.value = res.classe_farmaco || '';
-    el.molecolaInput.value = res.molecola || '';
-    el.durataInput.value = res.durata_mesi !== null ? String(res.durata_mesi) : '';
-    el.durataFieldWrap.classList.toggle('field-confirm', res.durata_mesi === null);
+    const extractedMeds =
+      Array.isArray(res.farmaci_insonnia) && res.farmaci_insonnia.length > 0
+        ? res.farmaci_insonnia.map((m) => ({
+            classe_farmaco: m.classe_farmaco,
+            molecola: m.molecola,
+            durata_mesi: m.durata_mesi,
+            ambiguous: Boolean(m.ambiguous),
+            flagDurationConfirm: m.durata_mesi === null
+          }))
+        : [
+            {
+              classe_farmaco: res.classe_farmaco || '',
+              molecola: res.molecola || '',
+              durata_mesi: res.durata_mesi,
+              flagDurationConfirm: res.durata_mesi === null
+            }
+          ];
+    renderCurrentMeds(extractedMeds);
 
     // Trattamenti precedenti per l'insonnia
     const prevClasses = Array.isArray(res.trattamenti_precedenti_classi)
@@ -1380,6 +1589,9 @@
     const prevMolClean = prevMolRaw ? window.SaturnNLP.deidentifyText(prevMolRaw).cleanText.slice(0, 160) : '';
     const prevCountVal = el.prevCountInput.value !== '' ? Number(el.prevCountInput.value) : 0;
 
+    const currentMeds = collectCurrentMeds();
+    const primaryMed = currentMeds[0] || { classe_farmaco: '', molecola: '', durata_mesi: '' };
+
     const studyId = state.activeStudyId || generateStudyToken();
     const neuroSelected = el.neuroSelect.value;
     const payload = {
@@ -1410,9 +1622,10 @@
       sonno_ipersonnia_centrale: el.sonnoIpersonnia.checked,
       sonno_parasonnia_rem: el.sonnoParasonniaRem.checked,
       sonno_parasonnia_nrem: el.sonnoParasonniaNrem.checked,
-      classe_farmaco: el.classeFarmacoSelect.value,
-      molecola: el.molecolaInput.value.trim(),
-      durata_mesi: Number(el.durataInput.value),
+      classe_farmaco: primaryMed.classe_farmaco,
+      molecola: primaryMed.molecola,
+      durata_mesi: primaryMed.durata_mesi,
+      farmaci_insonnia: currentMeds,
       trattamenti_precedenti_n: prevCountVal,
       trattamenti_precedenti_classi: prevClassesSelected.join('; '),
       trattamenti_precedenti_molecole: prevMolClean,
@@ -1501,6 +1714,7 @@
    * ======================================================================= */
 
   function init() {
+    renderCurrentMeds([]);
     document.querySelectorAll('input, select, textarea').forEach((node) => syncAria(node));
     const savedCenter = readJsonStorage(KEY_ACTIVE_CENTER, '');
     if (savedCenter && typeof savedCenter === 'string') {

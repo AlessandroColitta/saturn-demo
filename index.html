@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Studio SATURN — Raccolta Clinica Anonima</title>
-  <link rel="stylesheet" href="styles.css?v=2.7" />
+  <link rel="stylesheet" href="styles.css?v=2.8" />
 </head>
 <body>
   <header class="topbar">
@@ -271,35 +271,35 @@
                     <option value="Cefalea muscolo-tensiva">Cefalea muscolo-tensiva</option>
                     <option value="Cefalea autonomico-trigeminale">Cefalea autonomico-trigeminale</option>
                     <option value="Cefalea secondaria">Cefalea secondaria</option>
-                    <option value="Cefalea non altrimenti specificata (NAS)">Cefalea non altrimenti specificata (NAS)</option>
+                    <option value="Cefalea non altrimenti specificata">Cefalea non altrimenti specificata</option>
                   </optgroup>
                   <optgroup label="Demenze e disturbi neurocognitivi">
                     <option value="Malattia di Alzheimer">Malattia di Alzheimer</option>
                     <option value="Demenza a Corpi di Lewy">Demenza a Corpi di Lewy</option>
                     <option value="Demenza vascolare">Demenza vascolare</option>
                     <option value="Altra demenza">Altra demenza</option>
-                    <option value="Demenza non altrimenti specificata (NAS)">Demenza non altrimenti specificata (NAS)</option>
+                    <option value="Demenza non altrimenti specificata">Demenza non altrimenti specificata</option>
                   </optgroup>
                   <optgroup label="Disturbi del movimento">
                     <option value="Malattia di Parkinson">Malattia di Parkinson</option>
                     <option value="Parkinsonismo atipico">Parkinsonismo atipico</option>
                     <option value="Altro disturbo del movimento">Altro disturbo del movimento</option>
-                    <option value="Disturbo del movimento non altrimenti specificato (NAS)">Disturbo del movimento non altrimenti specificato (NAS)</option>
+                    <option value="Disturbo del movimento non altrimenti specificato">Disturbo del movimento non altrimenti specificato</option>
                   </optgroup>
                   <optgroup label="Malattie demielinizzanti del SNC">
                     <option value="Sclerosi multipla">Sclerosi multipla</option>
                     <option value="Disturbi dello spettro della neuromielite ottica (NMOSD)">Disturbi dello spettro della neuromielite ottica (NMOSD)</option>
                     <option value="Malattia associata ad anticorpi anti-MOG (MOGAD)">Malattia associata ad anticorpi anti-MOG (MOGAD)</option>
                     <option value="Altra malattia demielinizzante">Altra malattia demielinizzante</option>
-                    <option value="Malattia demielinizzante non altrimenti specificata (NAS)">Malattia demielinizzante non altrimenti specificata (NAS)</option>
+                    <option value="Malattia demielinizzante non altrimenti specificata">Malattia demielinizzante non altrimenti specificata</option>
                   </optgroup>
                   <optgroup label="Malattie neuromuscolari">
-                    <option value="Neuropatia / polineuropatia">Neuropatia / polineuropatia</option>
-                    <option value="Miopatia / distrofia muscolare">Miopatia / distrofia muscolare</option>
+                    <option value="Neuropatia">Neuropatia</option>
+                    <option value="Miopatia">Miopatia</option>
                     <option value="Malattie della giunzione neuromuscolare">Malattie della giunzione neuromuscolare</option>
                     <option value="Malattia del motoneurone">Malattia del motoneurone</option>
                     <option value="Altra malattia neuromuscolare">Altra malattia neuromuscolare</option>
-                    <option value="Malattia neuromuscolare non altrimenti specificata (NAS)">Malattia neuromuscolare non altrimenti specificata (NAS)</option>
+                    <option value="Malattia neuromuscolare non altrimenti specificata">Malattia neuromuscolare non altrimenti specificata</option>
                   </optgroup>
                   <optgroup label="Epilessia">
                     <option value="Epilessia">Epilessia</option>
@@ -373,41 +373,14 @@
               </div>
             </fieldset>
 
-            <div class="form-grid-3">
-              <div class="field">
-                <label for="classeFarmacoSelect">Classe farmaco insonnia *</label>
-                <select id="classeFarmacoSelect" name="classe_farmaco" required data-error="classeError">
-                  <option value="">Seleziona…</option>
-                  <option value="Benzodiazepine">Benzodiazepine</option>
-                  <option value="Z-drugs">Z-drugs</option>
-                  <option value="Antidepressivi sedativi a basso dosaggio">Antidepressivi sedativi a basso dosaggio</option>
-                  <option value="Antagonisti dei recettori dell'orexina (DORA)">Antagonisti dei recettori dell'orexina (DORA)</option>
-                  <option value="Melatonina RP">Melatonina</option>
-                  <option value="Antipsicotici / altri off-label">Antipsicotici / altri off-label</option>
-                </select>
-                <div id="classeError" class="error-msg">Selezionare la classe farmacologica.</div>
+            <fieldset class="comorb-group">
+              <legend>Terapia attuale per l’insonnia</legend>
+              <div id="currentMedsList" class="meds-list"></div>
+              <div class="meds-footer">
+                <button type="button" id="addMedBtn" class="btn btn-secondary btn-sm">+ Aggiungi farmaco</button>
+                <span class="hint">Rimuovere eventuali farmaci estratti impropriamente o usati per altra indicazione.</span>
               </div>
-
-              <div class="field">
-                <label for="molecolaInput">Molecola / Principio attivo</label>
-                <input type="text" id="molecolaInput" name="molecola" maxlength="80" placeholder="Es. Zolpidem, Daridorexant" />
-              </div>
-
-              <div class="field" id="durataFieldWrap">
-                <label for="durataInput">Durata terapia (mesi) *</label>
-                <input
-                  type="number"
-                  id="durataInput"
-                  name="durata_mesi"
-                  min="0"
-                  max="600"
-                  required
-                  data-error="durataError"
-                  placeholder="Es. 12"
-                />
-                <div id="durataError" class="error-msg">Inserire la durata in mesi (valore ≥ 0).</div>
-              </div>
-            </div>
+            </fieldset>
 
             <fieldset class="comorb-group">
               <legend>Trattamenti precedenti per l’insonnia</legend>
@@ -511,7 +484,7 @@
   </dialog>
 
   <script src="qrcode.js"></script>
-  <script src="nlp-engine.js?v=2.7"></script>
-  <script src="app.js?v=2.7"></script>
+  <script src="nlp-engine.js?v=2.8"></script>
+  <script src="app.js?v=2.8"></script>
 </body>
 </html>

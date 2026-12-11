@@ -246,7 +246,7 @@
       ]
     },
     {
-      label: 'Cefalea non altrimenti specificata (NAS)',
+      label: 'Cefalea non altrimenti specificata',
       macro: 'Cefalee',
       specificity: 1,
       patterns: [
@@ -289,7 +289,7 @@
       ]
     },
     {
-      label: 'Demenza non altrimenti specificata (NAS)',
+      label: 'Demenza non altrimenti specificata',
       macro: 'Demenze e disturbi neurocognitivi',
       specificity: 1,
       patterns: [
@@ -331,7 +331,7 @@
       ]
     },
     {
-      label: 'Disturbo del movimento non altrimenti specificato (NAS)',
+      label: 'Disturbo del movimento non altrimenti specificato',
       macro: 'Disturbi del movimento',
       specificity: 1,
       patterns: [
@@ -383,7 +383,7 @@
       ]
     },
     {
-      label: 'Malattia demielinizzante non altrimenti specificata (NAS)',
+      label: 'Malattia demielinizzante non altrimenti specificata',
       macro: 'Malattie demielinizzanti del SNC',
       specificity: 1,
       patterns: [
@@ -393,7 +393,7 @@
 
     // --- 5. Malattie neuromuscolari ---
     {
-      label: 'Neuropatia / polineuropatia',
+      label: 'Neuropatia',
       macro: 'Malattie neuromuscolari',
       specificity: 2,
       patterns: [
@@ -402,7 +402,7 @@
       ]
     },
     {
-      label: 'Miopatia / distrofia muscolare',
+      label: 'Miopatia',
       macro: 'Malattie neuromuscolari',
       specificity: 2,
       patterns: [
@@ -442,7 +442,7 @@
       ]
     },
     {
-      label: 'Malattia neuromuscolare non altrimenti specificata (NAS)',
+      label: 'Malattia neuromuscolare non altrimenti specificata',
       macro: 'Malattie neuromuscolari',
       specificity: 1,
       patterns: [
@@ -1322,7 +1322,8 @@
         molecola: '',
         matchType: 'none',
         ambiguous: true,
-        clause: ''
+        clause: '',
+        medications: []
       };
     }
 
@@ -1334,7 +1335,14 @@
       molecola: matches.map((m) => m.molecule).join(' + '),
       matchType: primary.matchType,
       ambiguous: Boolean(primary.ambiguous) || matches.length > 1,
-      clause: primary.clause
+      clause: primary.clause,
+      medications: matches.map((m) => ({
+        classe_farmaco: m.cls,
+        molecola: m.molecule,
+        matchType: m.matchType,
+        ambiguous: Boolean(m.ambiguous),
+        clause: m.clause
+      }))
     };
   }
 
@@ -1484,6 +1492,7 @@
         classe_farmaco: '',
         molecola: '',
         durata_mesi: null,
+        farmaci_insonnia: [],
         trattamenti_precedenti_n: 0,
         trattamenti_precedenti_classi: [],
         trattamenti_precedenti_molecole: '',
@@ -1500,6 +1509,25 @@
     const med = extractSleepMedication(cleanText);
     const priorMed = extractPriorSleepMedications(cleanText);
     const dur = extractDurationMonths(cleanText, med.clause);
+
+    const farmaciInsonnia = (med.medications || []).map((m, idx) => {
+      const clauseDur = extractDurationMonths(m.clause, m.clause);
+      const resolvedDur =
+        clauseDur && (clauseDur.months !== null || clauseDur.vague)
+          ? clauseDur
+          : idx === 0
+            ? dur
+            : { months: null, exact: false, vague: false, raw: '' };
+      return {
+        classe_farmaco: m.classe_farmaco,
+        molecola: m.molecola,
+        durata_mesi: resolvedDur.months,
+        matchType: m.matchType,
+        ambiguous: m.ambiguous,
+        durationRaw: resolvedDur.raw,
+        durationVague: Boolean(resolvedDur.vague)
+      };
+    });
 
     const warnings = [];
     if (eta === null) warnings.push('Età non rilevata');
@@ -1550,6 +1578,7 @@
       classe_farmaco: med.classe_farmaco,
       molecola: med.molecola,
       durata_mesi: dur.months,
+      farmaci_insonnia: farmaciInsonnia,
       trattamenti_precedenti_n: priorMed.count,
       trattamenti_precedenti_classi: priorMed.classes,
       trattamenti_precedenti_molecole: priorMed.molecules,

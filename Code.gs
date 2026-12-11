@@ -62,7 +62,12 @@ const CLINIC_HEADERS = [
   'Sonno_Respiratorio',
   'Sonno_Ipersonnia_Centrale',
   'Sonno_Parasonnia_REM',
-  'Sonno_Parasonnia_NREM'
+  'Sonno_Parasonnia_NREM',
+  // Colonne 37-40 (v2.8, politerapia attuale per insonnia: Farmaco 1..N)
+  'Farmaci_Attuali_N',
+  'Farmaci_Attuali_Classi',
+  'Farmaci_Attuali_Molecole',
+  'Farmaci_Attuali_Durate_Mesi'
 ];
 
 const CENTERS_HEADERS = ['Centro_Nome', 'Creato_UTC'];
@@ -680,6 +685,34 @@ function doPost(e) {
       const clinicSheet = ss.getSheetByName(SHEET_CLINICAL) || ss.getSheets()[0];
       _ensureClinicalHeaders(clinicSheet);
 
+      const medsList = Array.isArray(payload.farmaci_insonnia) && payload.farmaci_insonnia.length > 0
+        ? payload.farmaci_insonnia
+        : [
+            {
+              classe_farmaco: payload.classe_farmaco || '',
+              molecola: payload.molecola || '',
+              durata_mesi: payload.durata_mesi
+            }
+          ];
+      const primaryMed = medsList[0] || { classe_farmaco: '', molecola: '', durata_mesi: '' };
+      const medsClassesJoined = medsList
+        .map(function (m) { return String(m.classe_farmaco || '').trim(); })
+        .filter(Boolean)
+        .join('; ')
+        .slice(0, 240);
+      const medsMolsJoined = medsList
+        .map(function (m) { return String(m.molecola || '').replace(/[\r\n\t]+/g, ' ').trim(); })
+        .join('; ')
+        .slice(0, 240);
+      const medsDursJoined = medsList
+        .map(function (m) {
+          return m.durata_mesi !== undefined && m.durata_mesi !== null && m.durata_mesi !== ''
+            ? String(Number(m.durata_mesi))
+            : '';
+        })
+        .join('; ')
+        .slice(0, 120);
+
       const row = [
         nowIso,
         studyId,
@@ -691,10 +724,10 @@ function doPost(e) {
         _boolIt(payload.comorb_dislipidemia),
         _boolIt(payload.comorb_diabete),
         _boolIt(payload.comorb_obesita),
-        String(payload.classe_farmaco || '').slice(0, 80),
-        String(payload.molecola || '').slice(0, 80),
-        payload.durata_mesi !== undefined && payload.durata_mesi !== null && payload.durata_mesi !== ''
-          ? Number(payload.durata_mesi)
+        String(primaryMed.classe_farmaco || '').slice(0, 80),
+        String(primaryMed.molecola || '').slice(0, 80),
+        primaryMed.durata_mesi !== undefined && primaryMed.durata_mesi !== null && primaryMed.durata_mesi !== ''
+          ? Number(primaryMed.durata_mesi)
           : '',
         String(payload.modalita_inserimento || 'NLP_Locale').slice(0, 30),
         payload.comorb_ictus_ischemico !== undefined ? _boolIt(payload.comorb_ictus_ischemico) : '',
@@ -722,7 +755,11 @@ function doPost(e) {
         _boolIt(payload.sonno_respiratorio),
         _boolIt(payload.sonno_ipersonnia_centrale),
         _boolIt(payload.sonno_parasonnia_rem),
-        _boolIt(payload.sonno_parasonnia_nrem)
+        _boolIt(payload.sonno_parasonnia_nrem),
+        medsList.length,
+        medsClassesJoined,
+        medsMolsJoined,
+        medsDursJoined
       ];
 
       // Upsert su Study_ID (colonna B, indice 1)
