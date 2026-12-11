@@ -53,7 +53,16 @@ const CLINIC_HEADERS = [
   // Colonne 26-28 (v2.5, trattamenti precedenti per l'insonnia)
   'Trattamenti_Precedenti_N',
   'Trattamenti_Precedenti_Classi',
-  'Trattamenti_Precedenti_Molecole'
+  'Trattamenti_Precedenti_Molecole',
+  // Colonne 29-36 (v2.7, macro-categoria neurologica e disturbi del sonno comorbidi)
+  'Macro_Categoria_Neurologica',
+  'Sonno_RLS',
+  'Sonno_Altro_Movimento',
+  'Sonno_Ritmo_Circadiano',
+  'Sonno_Respiratorio',
+  'Sonno_Ipersonnia_Centrale',
+  'Sonno_Parasonnia_REM',
+  'Sonno_Parasonnia_NREM'
 ];
 
 const CENTERS_HEADERS = ['Centro_Nome', 'Creato_UTC'];
@@ -688,9 +697,9 @@ function doPost(e) {
           ? Number(payload.durata_mesi)
           : '',
         String(payload.modalita_inserimento || 'NLP_Locale').slice(0, 30),
-        _boolIt(payload.comorb_ictus_ischemico),
-        _boolIt(payload.comorb_ictus_emorragico),
-        _boolIt(payload.comorb_tia),
+        payload.comorb_ictus_ischemico !== undefined ? _boolIt(payload.comorb_ictus_ischemico) : '',
+        payload.comorb_ictus_emorragico !== undefined ? _boolIt(payload.comorb_ictus_emorragico) : '',
+        payload.comorb_tia !== undefined ? _boolIt(payload.comorb_tia) : '',
         _boolIt(payload.comorb_cardiopatia_ischemica),
         _boolIt(payload.comorb_insufficienza_cardiaca),
         _boolIt(payload.comorb_valvulopatia),
@@ -705,7 +714,15 @@ function doPost(e) {
           ? Number(payload.trattamenti_precedenti_n)
           : 0,
         String(payload.trattamenti_precedenti_classi || '').replace(/[\r\n\t]+/g, ' ').trim().slice(0, 180),
-        String(payload.trattamenti_precedenti_molecole || '').replace(/[\r\n\t]+/g, ' ').trim().slice(0, 160)
+        String(payload.trattamenti_precedenti_molecole || '').replace(/[\r\n\t]+/g, ' ').trim().slice(0, 160),
+        String(payload.macro_categoria_neurologica || '').slice(0, 80),
+        _boolIt(payload.sonno_rls),
+        _boolIt(payload.sonno_altro_movimento),
+        _boolIt(payload.sonno_ritmo_circadiano),
+        _boolIt(payload.sonno_respiratorio),
+        _boolIt(payload.sonno_ipersonnia_centrale),
+        _boolIt(payload.sonno_parasonnia_rem),
+        _boolIt(payload.sonno_parasonnia_nrem)
       ];
 
       // Upsert su Study_ID (colonna B, indice 1)

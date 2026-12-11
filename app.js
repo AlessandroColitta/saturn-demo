@@ -16,13 +16,13 @@
 
   const SAMPLE_NOTES = {
     parkinson:
-      'Paziente: Rossi Mario, CF RSSMRA54E14G702X, nato il 14/05/1954, M. Giunge a controllo per Malattia di Parkinson in trattamento con levodopa/carbidopa. Anamnesi: ipertensione arteriosa in ramipril; assume apixaban 5 mg x 2/die; nega diabete mellito e pregressi ictus. Insonnia di mantenimento da 18 mesi, attualmente assume Stilnox 10 mg 1 cp la sera.',
+      'Paziente: Rossi Mario, CF RSSMRA54E14G702X, nato il 14/05/1954, M. Giunge a controllo per Malattia di Parkinson in trattamento con levodopa/carbidopa. Anamnesi: ipertensione arteriosa in ramipril; assume apixaban 5 mg x 2/die; RBD in sonno; nega diabete mellito. Insonnia di mantenimento da 18 mesi, attualmente assume Stilnox 10 mg 1 cp la sera.',
     stroke:
-      'Sig.ra Verdi Anna, 66 anni, F, tel 3471234567. Esiti di ictus ischemico emisferico destro e stenosi carotidea. Pregresso IMA trattato con PTCA; dislipidemia in terapia con atorvastatina 20 mg. Insonnia cronica: assume Trittico 50 mg la sera da 12 mesi.',
+      'Sig.ra Verdi Anna, 66 anni, F, tel 3471234567. Esiti di ictus ischemico emisferico destro e stenosi carotidea. Pregresso IMA trattato con PTCA; dislipidemia in terapia con atorvastatina 20 mg; utilizza CPAP notturna. Insonnia cronica: assume Trittico 50 mg la sera da 12 mesi.',
     emicrania:
       'Sig.ra Bianchi Elena, 44 anni, F. Emicrania cronica senza aura in profilassi con erenumab. Familiarità per ipertensione arteriosa (madre); paziente non ipertesa, nega diabete, valvulopatie e aritmie. In passato ha assunto Stilnox e Minias sospesi per inefficacia; attualmente assume Daridorexant 50 mg la sera da 4 mesi con buona tollerabilità.',
     sm:
-      'Sesso: F, anni 51. Sclerosi multipla recidivante-remittente (SMRR) in trattamento con ocrelizumab. Dislipidemia in atorvastatina 20 mg; BMI 32.4. Insonnia iniziale: assume lormetazepan gocce la sera da lungo tempo.'
+      'Sesso: F, anni 51. Sclerosi multipla recidivante-remittente (SMRR) in trattamento con ocrelizumab. Dislipidemia in atorvastatina 20 mg; BMI 32.4; sindrome delle gambe senza riposo (RLS). Insonnia iniziale: assume lormetazepan gocce la sera da lungo tempo.'
   };
 
   const el = {
@@ -84,9 +84,6 @@
     comorbObes: document.getElementById('comorbObes'),
     comorbRenale: document.getElementById('comorbRenale'),
     comorbTiroide: document.getElementById('comorbTiroide'),
-    comorbIctusIsc: document.getElementById('comorbIctusIsc'),
-    comorbIctusEmo: document.getElementById('comorbIctusEmo'),
-    comorbTia: document.getElementById('comorbTia'),
     comorbCad: document.getElementById('comorbCad'),
     comorbHf: document.getElementById('comorbHf'),
     comorbValv: document.getElementById('comorbValv'),
@@ -94,6 +91,13 @@
     comorbPad: document.getElementById('comorbPad'),
     comorbAltraInput: document.getElementById('comorbAltraInput'),
     comorbAltraPiiMsg: document.getElementById('comorbAltraPiiMsg'),
+    sonnoRls: document.getElementById('sonnoRls'),
+    sonnoAltroMov: document.getElementById('sonnoAltroMov'),
+    sonnoCircadiano: document.getElementById('sonnoCircadiano'),
+    sonnoRespiratorio: document.getElementById('sonnoRespiratorio'),
+    sonnoIpersonnia: document.getElementById('sonnoIpersonnia'),
+    sonnoParasonniaRem: document.getElementById('sonnoParasonniaRem'),
+    sonnoParasonniaNrem: document.getElementById('sonnoParasonniaNrem'),
     classeFarmacoSelect: document.getElementById('classeFarmacoSelect'),
     molecolaInput: document.getElementById('molecolaInput'),
     durataInput: document.getElementById('durataInput'),
@@ -1234,14 +1238,19 @@
     el.comorbObes.checked = Boolean(res.comorb_obesita);
     el.comorbRenale.checked = Boolean(res.comorb_insufficienza_renale);
     el.comorbTiroide.checked = Boolean(res.comorb_tiroide);
-    el.comorbIctusIsc.checked = Boolean(res.comorb_ictus_ischemico);
-    el.comorbIctusEmo.checked = Boolean(res.comorb_ictus_emorragico);
-    el.comorbTia.checked = Boolean(res.comorb_tia);
     el.comorbCad.checked = Boolean(res.comorb_cardiopatia_ischemica);
     el.comorbHf.checked = Boolean(res.comorb_insufficienza_cardiaca);
     el.comorbValv.checked = Boolean(res.comorb_valvulopatia);
     el.comorbAritmie.checked = Boolean(res.comorb_aritmie);
     el.comorbPad.checked = Boolean(res.comorb_vasculopatia_periferica);
+
+    el.sonnoRls.checked = Boolean(res.sonno_rls);
+    el.sonnoAltroMov.checked = Boolean(res.sonno_altro_movimento);
+    el.sonnoCircadiano.checked = Boolean(res.sonno_ritmo_circadiano);
+    el.sonnoRespiratorio.checked = Boolean(res.sonno_respiratorio);
+    el.sonnoIpersonnia.checked = Boolean(res.sonno_ipersonnia_centrale);
+    el.sonnoParasonniaRem.checked = Boolean(res.sonno_parasonnia_rem);
+    el.sonnoParasonniaNrem.checked = Boolean(res.sonno_parasonnia_nrem);
 
     el.classeFarmacoSelect.value = res.classe_farmaco || '';
     el.molecolaInput.value = res.molecola || '';
@@ -1372,6 +1381,7 @@
     const prevCountVal = el.prevCountInput.value !== '' ? Number(el.prevCountInput.value) : 0;
 
     const studyId = state.activeStudyId || generateStudyToken();
+    const neuroSelected = el.neuroSelect.value;
     const payload = {
       action: 'submit_clinical',
       study_id: studyId,
@@ -1379,22 +1389,27 @@
       centro_anonimo: state.activeCenter,
       eta: Number(el.etaInput.value),
       sesso: el.sessoSelect.value,
-      categoria_neurologica: el.neuroSelect.value,
+      categoria_neurologica: neuroSelected,
+      macro_categoria_neurologica: window.SaturnNLP.getNeuroMacroCategory(neuroSelected),
       comorb_ipertensione: el.comorbIpt.checked,
       comorb_dislipidemia: el.comorbDisl.checked,
       comorb_diabete: el.comorbDiab.checked,
       comorb_obesita: el.comorbObes.checked,
       comorb_insufficienza_renale: el.comorbRenale.checked,
       comorb_tiroide: el.comorbTiroide.checked,
-      comorb_ictus_ischemico: el.comorbIctusIsc.checked,
-      comorb_ictus_emorragico: el.comorbIctusEmo.checked,
-      comorb_tia: el.comorbTia.checked,
       comorb_cardiopatia_ischemica: el.comorbCad.checked,
       comorb_insufficienza_cardiaca: el.comorbHf.checked,
       comorb_valvulopatia: el.comorbValv.checked,
       comorb_aritmie: el.comorbAritmie.checked,
       comorb_vasculopatia_periferica: el.comorbPad.checked,
       comorb_altra: altraClean,
+      sonno_rls: el.sonnoRls.checked,
+      sonno_altro_movimento: el.sonnoAltroMov.checked,
+      sonno_ritmo_circadiano: el.sonnoCircadiano.checked,
+      sonno_respiratorio: el.sonnoRespiratorio.checked,
+      sonno_ipersonnia_centrale: el.sonnoIpersonnia.checked,
+      sonno_parasonnia_rem: el.sonnoParasonniaRem.checked,
+      sonno_parasonnia_nrem: el.sonnoParasonniaNrem.checked,
       classe_farmaco: el.classeFarmacoSelect.value,
       molecola: el.molecolaInput.value.trim(),
       durata_mesi: Number(el.durataInput.value),

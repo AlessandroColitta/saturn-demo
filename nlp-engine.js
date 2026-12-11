@@ -206,65 +206,302 @@
   ];
 
   const NEURO_CATEGORIES = [
+    // --- 1. Cefalee ---
     {
-      label: 'Malattie neurodegenerative / Demenze / Parkinson',
+      label: 'Emicrania',
+      macro: 'Cefalee',
+      specificity: 2,
       patterns: [
-        /\bmalattia di parkinson\b/i, /\bmorbo di parkinson\b/i, /\bparkinsonismo\b/i, /\bparkinson\b/i,
-        /\bm\.?\s*p\.?\b/i, /\blevodopa\b/i, /\bmadopar\b/i, /\bsinemet\b/i, /\bstalevo\b/i, /\bpramipexol/i, /\bropinirol/i, /\brasagilin/i,
-        /\balzheimer\b/i, /\bdemenza\b/i, /\bdeclino cognitivo\b/i, /\bdecadimento cognitivo\b/i, /\bmci\b/i,
-        /\bmild cognitive impairment\b/i, /\bcorpi di lewy\b/i, /\bfrontotemporale\b/i, /\bsla\b/i,
-        /\bsclerosi laterale amiotrofica\b/i, /\bm\.?\s*a\.?\s*d\.?\b/i, /\bdonepezil\b/i, /\bmemantina\b/i, /\brivastigmina\b/i
+        /\bemicrania\b(?!\s+parossistica)/i, /\bcefalea\s+emicranica\b/i
+      ],
+      proxyPatterns: [
+        /\berenumab\b/i, /\bfremanezumab\b/i, /\bgalcanezumab\b/i, /\beptinezumab\b/i,
+        /\bsumatriptan\b/i, /\brizatriptan\b/i, /\bzolmitriptan\b/i, /\beletriptan\b/i, /\brimegepant\b/i, /\batogepant\b/i
       ]
     },
     {
-      label: 'Cefalee / Emicrania',
+      label: 'Cefalea muscolo-tensiva',
+      macro: 'Cefalee',
+      specificity: 2,
       patterns: [
-        /\bemicrania\b/i, /\bcefalea\b/i, /\bmal di testa\b/i, /\bgrappolo\b/i, /\bcluster\b/i,
-        /\bnevralgia del trigemino\b/i, /\berenumab\b/i, /\bfremanezumab\b/i, /\bgalcanezumab\b/i, /\beptinezumab\b/i,
-        /\bsumatriptan\b/i, /\brizatriptan\b/i, /\bzolmitriptan\b/i, /\beletriptan\b/i, /\brimegepant\b/i
+        /\bcefalea\s+(?:di\s+tipo\s+)?tensiv[ao]\b/i, /\bcefalea\s+muscolo[\s-]*tensiv[ao]\b/i, /\bcefalea\s+miogens?\b/i
       ]
     },
+    {
+      label: 'Cefalea autonomico-trigeminale',
+      macro: 'Cefalee',
+      specificity: 2,
+      patterns: [
+        /\bcefalea\s+autonomico[\s-]*trigeminale\b/i, /\bcefalea\s+a\s+grappolo\b/i, /\bcluster\s+headache\b/i,
+        /\bemicrania\s+parossistica\b/i, /\bsunct\b/i, /\bsuna\b/i, /\bhemicrania\s+continua\b/i, /\btacs?\b/
+      ]
+    },
+    {
+      label: 'Cefalea secondaria',
+      macro: 'Cefalee',
+      specificity: 2,
+      patterns: [
+        /\bcefalea\s+secondaria\b/i, /\bcefalea\s+da\s+abuso\b/i, /\bmoh\b/i, /\bcefalea\s+post[\s-]*traumatica\b/i,
+        /\bcefalea\s+cervicogenica\b/i
+      ]
+    },
+    {
+      label: 'Cefalea non altrimenti specificata (NAS)',
+      macro: 'Cefalee',
+      specificity: 1,
+      patterns: [
+        /\bcefalea\b/i, /\bmal\s+di\s+testa\b/i, /\bnevralgia\s+del\s+trigemino\b/i
+      ]
+    },
+
+    // --- 2. Demenze e disturbi neurocognitivi ---
+    {
+      label: 'Malattia di Alzheimer',
+      macro: 'Demenze e disturbi neurocognitivi',
+      specificity: 2,
+      patterns: [
+        /\bmalattia\s+di\s+alzheimer\b/i, /\bmorbo\s+di\s+alzheimer\b/i, /\balzheimer\b/i, /\bdemenza\s+di\s+alzheimer\b/i, /\bm\.?\s*a\.?\s*d\.?\b/i
+      ]
+    },
+    {
+      label: 'Demenza a Corpi di Lewy',
+      macro: 'Demenze e disturbi neurocognitivi',
+      specificity: 2,
+      patterns: [
+        /\bdemenza\s+a\s+corpi\s+di\s+lewy\b/i, /\bcorpi\s+di\s+lewy\b/i, /\bdlb\b/i, /\blbd\b/i
+      ]
+    },
+    {
+      label: 'Demenza vascolare',
+      macro: 'Demenze e disturbi neurocognitivi',
+      specificity: 2,
+      patterns: [
+        /\bdemenza\s+vascolare\b/i, /\bdecadimento\s+cognitivo\s+vascolare\b/i, /\bdeclino\s+cognitivo\s+vascolare\b/i, /\bvad\b/i
+      ]
+    },
+    {
+      label: 'Altra demenza',
+      macro: 'Demenze e disturbi neurocognitivi',
+      specificity: 2,
+      patterns: [
+        /\bdemenza\s+frontotemporale\b/i, /\bfrontotemporale\b/i, /\bftd\b/i, /\bdemenza\s+mista\b/i,
+        /\bdemenza\s+associata\s+a\s+parkinson\b/i, /\bpdd\b/i, /\bmalattia\s+di\s+pick\b/i
+      ]
+    },
+    {
+      label: 'Demenza non altrimenti specificata (NAS)',
+      macro: 'Demenze e disturbi neurocognitivi',
+      specificity: 1,
+      patterns: [
+        /\bdemenza\b/i, /\bdeclino\s+cognitivo\b/i, /\bdecadimento\s+cognitivo\b/i, /\bdeterioramento\s+cognitivo\b/i,
+        /\bmci\b/i, /\bmild\s+cognitive\s+impairment\b/i
+      ],
+      proxyPatterns: [
+        /\bdonepezil\b/i, /\bmemantina\b/i, /\brivastigmina\b/i, /\bgalantamina\b/i
+      ]
+    },
+
+    // --- 3. Disturbi del movimento ---
+    {
+      label: 'Malattia di Parkinson',
+      macro: 'Disturbi del movimento',
+      specificity: 2,
+      patterns: [
+        /\bmalattia\s+di\s+parkinson\b/i, /\bmorbo\s+di\s+parkinson\b/i, /\bparkinson\b(?!ismo)/i, /\bm\.?\s*p\.?\b/i
+      ]
+    },
+    {
+      label: 'Parkinsonismo atipico',
+      macro: 'Disturbi del movimento',
+      specificity: 2,
+      patterns: [
+        /\bparkinsonismo\s+atipico\b/i, /\batrofia\s+multisistemica\b/i, /\bmsa\b/i,
+        /\bparalisi\s+sopranucleare\s+progressiva\b/i, /\bpsp\b/i,
+        /\bdegenerazione\s+corticobasale\b/i, /\bcbd\b/i, /\bsindrome\s+corticobasale\b/i, /\bcbs\b/i
+      ]
+    },
+    {
+      label: 'Altro disturbo del movimento',
+      macro: 'Disturbi del movimento',
+      specificity: 2,
+      patterns: [
+        /\btremore\s+essenziale\b/i, /\bdistonia\b/i, /\bcorea\b/i, /\bhuntington\b/i, /\batassia\b/i,
+        /\bparkinsonismo\s+vascolare\b/i, /\bparkinsonismo\s+secondario\b/i, /\bparkinsonismo\s+iatrogeno\b/i,
+        /\bmioclono\b/i, /\btic\b/i, /\btourette\b/i
+      ]
+    },
+    {
+      label: 'Disturbo del movimento non altrimenti specificato (NAS)',
+      macro: 'Disturbi del movimento',
+      specificity: 1,
+      patterns: [
+        /\bparkinsonismo\b/i, /\bdisturbo\s+del\s+movimento\b/i, /\bsindrome\s+extrapiramidale\b/i
+      ],
+      proxyPatterns: [
+        /\blevodopa\b/i, /\bmadopar\b/i, /\bsinemet\b/i, /\bstalevo\b/i, /\bpramipexol/i, /\bropinirol/i, /\brasagilin/i, /\brotigotina\b/i
+      ]
+    },
+
+    // --- 4. Malattie demielinizzanti del SNC ---
+    {
+      label: 'Sclerosi multipla',
+      macro: 'Malattie demielinizzanti del SNC',
+      specificity: 2,
+      patterns: [
+        /\bsclerosi\s+multipla\b/i, /\bsm\b/i, /\bsmrr\b/i, /\bsmsp\b/i, /\bsmpp\b/i
+      ],
+      proxyPatterns: [
+        /\bocrelizumab\b/i, /\bnatalizumab\b/i, /\bfingolimod\b/i, /\bdimetilfumarato\b/i, /\bofatumumab\b/i, /\bcladribina\b/i, /\bteriflunomide\b/i
+      ]
+    },
+    {
+      label: 'Disturbi dello spettro della neuromielite ottica (NMOSD)',
+      macro: 'Malattie demielinizzanti del SNC',
+      specificity: 2,
+      patterns: [
+        /\bnmosd\b/i, /\bneuromielite\s+ottica\b/i, /\bmalattia\s+di\s+devic\b/i, /\bdevic\b/i, /\baqp4\b/i
+      ],
+      proxyPatterns: [
+        /\bsatralizumab\b/i, /\binebilizumab\b/i, /\beculizumab\b/i, /\bravulizumab\b/i
+      ]
+    },
+    {
+      label: 'Malattia associata ad anticorpi anti-MOG (MOGAD)',
+      macro: 'Malattie demielinizzanti del SNC',
+      specificity: 2,
+      patterns: [
+        /\bmogad\b/i, /\banti[\s-]*mog\b/i
+      ]
+    },
+    {
+      label: 'Altra malattia demielinizzante',
+      macro: 'Malattie demielinizzanti del SNC',
+      specificity: 2,
+      patterns: [
+        /\badem\b/i, /\bencefalomielite\s+acuta\s+disseminata\b/i, /\bsindrome\s+clinicamente\s+isolata\b/i,
+        /\bmielite\s+trasversa\b/i, /\bneurite\s+ottica\b/i, /\bmielite\b/i
+      ]
+    },
+    {
+      label: 'Malattia demielinizzante non altrimenti specificata (NAS)',
+      macro: 'Malattie demielinizzanti del SNC',
+      specificity: 1,
+      patterns: [
+        /\bmalattia\s+demielinizzante\b/i, /\bpatologia\s+demielinizzante\b/i, /\bdemielinizzant[ei]\b/i
+      ]
+    },
+
+    // --- 5. Malattie neuromuscolari ---
+    {
+      label: 'Neuropatia / polineuropatia',
+      macro: 'Malattie neuromuscolari',
+      specificity: 2,
+      patterns: [
+        /\bpolineuropatia\b/i, /\bneuropatia\b/i, /\bpnp\b/i, /\bcidp\b/i, /\bguillain[\s-]*barr/i,
+        /\bcharcot[\s-]*marie[\s-]*tooth\b/i, /\bcmt\b/i, /\bradicolopatia\b/i, /\btunnel\s+carpale\b/i
+      ]
+    },
+    {
+      label: 'Miopatia / distrofia muscolare',
+      macro: 'Malattie neuromuscolari',
+      specificity: 2,
+      patterns: [
+        /\bmiopatia\b/i, /\bdistrofia\s+muscolare\b/i, /\bdistrofia\s+miotonica\b/i, /\bsteinert\b/i,
+        /\bpolimiosite\b/i, /\bdermatomiosite\b/i, /\bmiosite\b/i
+      ]
+    },
+    {
+      label: 'Malattie della giunzione neuromuscolare',
+      macro: 'Malattie neuromuscolari',
+      specificity: 2,
+      patterns: [
+        /\bmiastenia\b/i, /\bmyasthenia\b/i, /\bgiunzione\s+neuromuscolare\b/i, /\blambert[\s-]*eaton\b/i, /\blems\b/i
+      ],
+      proxyPatterns: [
+        /\bpiridostigmina\b/i, /\bmestinon\b/i
+      ]
+    },
+    {
+      label: 'Malattia del motoneurone',
+      macro: 'Malattie neuromuscolari',
+      specificity: 2,
+      patterns: [
+        /\bmalattia\s+del\s+motoneurone\b/i, /\bsclerosi\s+laterale\s+amiotrofica\b/i, /\bsla\b/i,
+        /\batrofia\s+muscolare\s+spinale\b/i, /\bsclerosi\s+laterale\s+primaria\b/i, /\bkennedy\b/i
+      ],
+      proxyPatterns: [
+        /\briluzolo\b/i, /\brilutek\b/i
+      ]
+    },
+    {
+      label: 'Altra malattia neuromuscolare',
+      macro: 'Malattie neuromuscolari',
+      specificity: 2,
+      patterns: [
+        /\bcanalopatia\s+muscolare\b/i, /\bmiotonia\b/i, /\bplessopatia\b/i
+      ]
+    },
+    {
+      label: 'Malattia neuromuscolare non altrimenti specificata (NAS)',
+      macro: 'Malattie neuromuscolari',
+      specificity: 1,
+      patterns: [
+        /\bmalattia\s+neuromuscolare\b/i, /\bpatologia\s+neuromuscolare\b/i
+      ]
+    },
+
+    // --- 6. Epilessia ---
     {
       label: 'Epilessia',
+      macro: 'Epilessia',
+      specificity: 2,
       patterns: [
-        /\bepilessia\b/i, /\bcrisi epilettich/i, /\bcrisi comizial/i, /\bcomizialit/i,
-        /\blevetiracetam\b/i, /\bkeppra\b/i, /\bacido valproico\b/i, /\bvalproato\b/i, /\bdepakin\b/i,
+        /\bepilessia\b/i, /\bcrisi\s+epilettich/i, /\bcrisi\s+comizial/i, /\bcomizialit/i
+      ],
+      proxyPatterns: [
+        /\blevetiracetam\b/i, /\bkeppra\b/i, /\bacido\s+valproico\b/i, /\bvalproato\b/i, /\bdepakin\b/i,
         /\blacosamide\b/i, /\bvimpat\b/i, /\blamotrigina\b/i, /\blamictal\b/i, /\bcarbamazepina\b/i, /\btegretol\b/i,
         /\bperampanel\b/i, /\bfycompa\b/i, /\bbrivaracetam\b/i, /\bcenobamato\b/i
       ]
     },
+
+    // --- 7. Malattie cerebrovascolari ---
     {
-      label: 'Malattie demielinizzanti (SM / NMOSD)',
+      label: 'Ictus ischemico',
+      macro: 'Malattie cerebrovascolari',
+      specificity: 2,
       patterns: [
-        /\bsclerosi multipla\b/i, /\bsm\b/i, /\bsmrr\b/i, /\bsmsp\b/i, /\bsmpp\b/i,
-        /\bnmosd\b/i, /\bmogad\b/i, /\bmielite\b/i, /\bneurite ottica\b/i,
-        /\bocrelizumab\b/i, /\bnatalizumab\b/i, /\bfingolimod\b/i, /\bdimetilfumarato\b/i, /\bofatumumab\b/i
+        /\bictus\s+ischemico\b/i, /\bstroke\s+ischemico\b/i, /\bischemia\s+cerebrale\b/i,
+        /\binfarto\s+cerebrale\b/i, /\blesione\s+ischemica\s+cerebrale\b/i, /\blacun[ae]\s+ischemiche?\b/i,
+        /\bictus\b(?!\s+emorragic)/i
       ]
     },
     {
-      label: 'Malattie cerebrovascolari',
+      label: 'Ictus emorragico',
+      macro: 'Malattie cerebrovascolari',
+      specificity: 2,
       patterns: [
-        /\bictus\b/i, /\bstroke\b/i, /\btia\b/i, /\battacco ischemico transitorio\b/i,
-        /\bischemia cerebrale\b/i, /\bvasculopatia cerebrale\b/i, /\bencefalopatia vascolare\b/i,
-        /\bemorraggia cerebrale\b/i, /\bemorragia cerebrale\b/i, /\bpregresso ictus\b/i, /\bisquemia\b/i
+        /\bictus\s+emorragico\b/i, /\bstroke\s+emorragico\b/i, /\bemorragia\s+cerebrale\b/i,
+        /\bemorragia\s+intraparenchimale\b/i, /\bemorragia\s+intracerebrale\b/i,
+        /\bematoma\s+intraparenchimale\b/i, /\bemorragia\s+subaracnoidea\b/i, /\bpregressa\s+esa\b/i
       ]
     },
     {
-      label: 'Neuropatie periferiche / Neuromuscolari',
+      label: 'Altra malattia cerebrovascolare',
+      macro: 'Malattie cerebrovascolari',
+      specificity: 2,
       patterns: [
-        /\bpolineuropatia\b/i, /\bneuropatia\b/i, /\bpnp\b/i, /\bcidp\b/i, /\bguillain[\s-]*barr/i,
-        /\bmiastenia\b/i, /\bmyasthenia\b/i, /\bmg\b/i, /\bmiopatia\b/i, /\bdistrofia\b/i,
-        /\bradicolopatia\b/i, /\btunnel carpale\b/i
-      ]
-    },
-    {
-      label: 'Altri disturbi del movimento',
-      patterns: [
-        /\btremore essenziale\b/i, /\bdistonia\b/i, /\bcorea\b/i, /\bhuntington\b/i, /\batassia\b/i,
-        /\bsindrome delle gambe senza riposo\b/i, /\brls\b/i
+        /\btia\b/i, /\battacc[oi]\s+ischemic[oi]\s+transitori[oi]\b/i,
+        /\bvasculopatia\s+cerebrale\b/i, /\bencefalopatia\s+vascolare\b/i,
+        /\btrombosi\s+venosa\s+cerebrale\b/i, /\bmalformazione\s+artero[\s-]*venosa\b/i, /\bcavernoma\b/i
       ]
     }
   ];
+
+  function getNeuroMacroCategory(subcategoryLabel) {
+    const found = NEURO_CATEGORIES.find((c) => c.label === subcategoryLabel);
+    return found ? found.macro : 'Altro';
+  }
 
   const COMORBIDITY_LABELS = {
     dislipidemia: 'Dislipidemia',
@@ -273,14 +510,83 @@
     insufficienza_renale: 'Insufficienza renale',
     tiroide: 'Patologia tiroidea',
     ipertensione: 'Ipertensione arteriosa',
-    ictus_ischemico: 'Ictus ischemico',
-    ictus_emorragico: 'Ictus emorragico',
-    tia: 'TIA',
     cardiopatia_ischemica: 'Cardiopatia ischemica',
     insufficienza_cardiaca: 'Insufficienza cardiaca',
     valvulopatia: 'Patologia cardiaca valvolare',
     aritmie: 'Aritmie cardiache (es. FA)',
     vasculopatia_periferica: 'Vasculopatia periferica, inclusa ateromasia carotidea'
+  };
+
+  const SLEEP_DISORDER_LABELS = {
+    rls: 'Sindrome delle gambe senza riposo (RLS)',
+    altro_movimento_sonno: 'Altro disturbo del movimento in sonno',
+    ritmo_circadiano: 'Disturbo del ritmo circadiano',
+    respiratorio_sonno: 'Disturbo respiratorio in sonno (es. OSAS)',
+    ipersonnia_centrale: 'Ipersonnia centrale',
+    parasonnia_rem: 'Parasonnia REM (es. RBD)',
+    parasonnia_nrem: 'Parasonnia NREM'
+  };
+
+  const SLEEP_DISORDER_RULES = {
+    rls: {
+      direct: [
+        /\bsindrome\s+delle\s+gambe\s+senza\s+riposo\b/i, /\bgambe\s+senza\s+riposo\b/i,
+        /\brestless\s+legs\b/i, /\brls\b/i, /\bwillis[\s-]*ekbom\b/i
+      ],
+      proxies: []
+    },
+    altro_movimento_sonno: {
+      direct: [
+        /\bplmd\b/i, /\bplms\b/i, /\bmovimenti\s+periodici\s+degli\s+arti\b/i,
+        /\bmioclono\s+notturno\b/i, /\bbruxismo(?:\s+notturno)?\b/i, /\bcrampi\s+notturni\b/i,
+        /\bdisturbo\s+del\s+movimento\s+in\s+sonno\b/i
+      ],
+      proxies: []
+    },
+    ritmo_circadiano: {
+      direct: [
+        /\bdisturbo\s+del\s+ritmo\s+circadiano\b/i, /\bdisturbo\s+circadiano\b/i,
+        /\bfase\s+di\s+sonno\s+ritardata\b/i, /\bfase\s+di\s+sonno\s+anticipata\b/i,
+        /\bdsps\b/i, /\bdswpd\b/i, /\basps\b/i, /\bnon[\s-]*24\b/i, /\britmo\s+sonno[\s-]*veglia\s+irregolare\b/i
+      ],
+      proxies: []
+    },
+    respiratorio_sonno: {
+      direct: [
+        /\bdisturbo\s+respiratorio\s+in\s+sonno\b/i, /\bdisturbi\s+respiratori\s+in\s+sonno\b/i,
+        /\bosas\b/i, /\bosa\b/i, /\bsindrome\s+delle\s+apnee\b/i,
+        /\bapnee\s+ostruttive\b/i, /\bapnee\s+centrali\b/i, /\bapnee\s+notturne\b/i, /\bapnee\s+nel\s+sonno\b/i,
+        /\bipoventilazione\s+notturna\b/i, /\brussamento\s+patologico\b/i
+      ],
+      proxies: [
+        /\bcpap\b/i, /\bbipap\b/i, /\bapap\b/i, /\bventilazione\s+notturna\b/i
+      ]
+    },
+    ipersonnia_centrale: {
+      direct: [
+        /\bipersonnia\s+centrale\b/i, /\bipersonnia\s+idiopatica\b/i,
+        /\bnarcolessia\b/i, /\bcataplessia\b/i, /\bkleine[\s-]*levin\b/i
+      ],
+      proxies: [
+        /\bmodafinil\b/i, /\bprovigil\b/i, /\bpitolisant\b/i, /\bwakix\b/i,
+        /\bsolriamfetol\b/i, /\bsunosi\b/i, /\bsodio\s+oxibato\b/i, /\bxyrem\b/i
+      ]
+    },
+    parasonnia_rem: {
+      direct: [
+        /\bparasonnia\s+rem\b/i, /\brbd\b/i, /\brem\s+sleep\s+behavior\b/i,
+        /\bdisturbo\s+comportamentale\s+in\s+sonno\s+rem\b/i, /\bparalisi\s+del\s+sonno\b/i,
+        /\bincubi\s+ricorrenti\b/i
+      ],
+      proxies: []
+    },
+    parasonnia_nrem: {
+      direct: [
+        /\bparasonnia\s+nrem\b/i, /\bsonnambulismo\b/i, /\bpavor\s+nocturnus\b/i,
+        /\bterrori\s+notturni\b/i, /\brisvegli\s+confusionali\b/i, /\bsleep[\s-]*related\s+eating\b/i, /\bsexomnia\b/i
+      ],
+      proxies: []
+    }
   };
 
   const COMORBIDITY_RULES = {
@@ -350,32 +656,7 @@
       ]
     },
 
-    // --- Gruppo 2: Patologie cardio-cerebrovascolari ---
-    ictus_ischemico: {
-      direct: [
-        /\bictus\s+ischemico\b/i, /\bstroke\s+ischemico\b/i, /\bischemia\s+cerebrale\b/i,
-        /\binfarto\s+cerebrale\b/i, /\blesione\s+ischemica\s+cerebrale\b/i, /\blacun[ae]\s+ischemiche?\b/i,
-        /\bictus\s+cerebrale\b/i, /\bpregresso\s+ictus\b/i, /\besiti\s+di\s+ictus\b/i, /\bictus\b/i
-      ],
-      excludeClauseIf: /\b(?:emorragic[oa]|emorragia\s+cerebrale|emorragia\s+intraparenchimale|emorragia\s+intracerebrale|ematoma\s+intraparenchimale)\b/i,
-      proxies: []
-    },
-    ictus_emorragico: {
-      direct: [
-        /\bictus\s+emorragico\b/i, /\bstroke\s+emorragico\b/i, /\bemorragia\s+cerebrale\b/i,
-        /\bemorragia\s+intraparenchimale\b/i, /\bemorragia\s+intracerebrale\b/i,
-        /\bematoma\s+intraparenchimale\b/i, /\bemorragia\s+subaracnoidea\b/i,
-        /\bpregressa\s+esa\b/i, /\besiti\s+di\s+emorragia\s+cerebrale\b/i
-      ],
-      proxies: []
-    },
-    tia: {
-      direct: [
-        /\btia\b/i, /\battacc[oi]\s+ischemic[oi]\s+transitori[oi]\b/i,
-        /\bischemia\s+cerebrale\s+transitoria\b/i
-      ],
-      proxies: []
-    },
+    // --- Gruppo 2: Patologie cardiovascolari (TIA e ictus sono ora gestiti come patologie neurologiche) ---
     cardiopatia_ischemica: {
       direct: [
         /\bcardiopatia\s+ischemica\b/i, /\bcoronaropatia\b/i, /\bcad\b/i,
@@ -595,7 +876,7 @@
    */
   function splitClauses(text) {
     return text
-      .split(/(?<=[.;!\n])|(?:\s*[,]\s*|\s+(?:ma|mentre|tuttavia|e\s+nega|inoltre|poi|successivamente|attualmente)\s+)/i)
+      .split(/(?<=[.;!\n])|(?:\s*[,]\s*|\s+e\s+(?=nega\b)|\s+(?:ma|mentre|tuttavia|inoltre|poi|successivamente|attualmente)\s+)/i)
       .map((c) => c.trim())
       .filter(Boolean);
   }
@@ -699,7 +980,7 @@
   }
 
   /**
-   * Estrae le 12 comorbidità SATURN (4 cardio-metaboliche + 8 cardio-cerebrovascolari)
+   * Estrae le 11 comorbidità SATURN (5 metaboliche + 6 cardiovascolari)
    * con gestione NegEx-IT, BMI >= 30 e distinzione tra diagnosi esplicita e proxy farmacologico.
    */
   function extractComorbidities(cleanText) {
@@ -711,9 +992,6 @@
       obesita: false,
       insufficienza_renale: false,
       tiroide: false,
-      ictus_ischemico: false,
-      ictus_emorragico: false,
-      tia: false,
       cardiopatia_ischemica: false,
       insufficienza_cardiaca: false,
       valvulopatia: false,
@@ -799,49 +1077,164 @@
   }
 
   /**
-   * Estrae la macro-categoria neurologica prioritizzando il motivo della visita rispetto all'anamnesi.
+   * Estrae i 7 disturbi del sonno comorbidi (ICSD-3-TR) con scoping NegEx-IT e proxy.
+   */
+  function extractComorbidSleepDisorders(cleanText) {
+    const clauses = splitClauses(cleanText);
+    const result = {
+      rls: false,
+      altro_movimento_sonno: false,
+      ritmo_circadiano: false,
+      respiratorio_sonno: false,
+      ipersonnia_centrale: false,
+      parasonnia_rem: false,
+      parasonnia_nrem: false,
+      evidence: [],
+      proxyInferred: [],
+      negatedOrFamilyNotes: []
+    };
+
+    for (const [key, rules] of Object.entries(SLEEP_DISORDER_RULES)) {
+      const label = SLEEP_DISORDER_LABELS[key] || key;
+      let directHit = null;
+      let proxyHit = null;
+
+      for (const clause of clauses) {
+        for (const rx of rules.direct) {
+          const m = clause.match(rx);
+          if (!m) continue;
+          const status = isNegatedOrFamily(clause, m.index, m[0].length);
+          if (status === 'negated') {
+            result.negatedOrFamilyNotes.push(`${label} negato ("${m[0]}")`);
+          } else if (status === 'family') {
+            result.negatedOrFamilyNotes.push(`${label} in anamnesi familiare ("${m[0]}")`);
+          } else {
+            directHit = m[0];
+            break;
+          }
+        }
+        if (directHit) break;
+      }
+
+      if (directHit) {
+        result[key] = true;
+        result.evidence.push(`${label}: "${directHit}"`);
+        continue;
+      }
+
+      if (rules.proxies && rules.proxies.length > 0) {
+        for (const clause of clauses) {
+          for (const rx of rules.proxies) {
+            const m = clause.match(rx);
+            if (!m) continue;
+            const status = isNegatedOrFamily(clause, m.index, m[0].length);
+            if (status === 'negated') {
+              result.negatedOrFamilyNotes.push(`${label} (proxy "${m[0]}" negato)`);
+            } else if (status === 'family') {
+              result.negatedOrFamilyNotes.push(`${label} (proxy "${m[0]}" familiare)`);
+            } else {
+              proxyHit = m[0];
+              break;
+            }
+          }
+          if (proxyHit) break;
+        }
+      }
+
+      if (proxyHit) {
+        result[key] = true;
+        result.evidence.push(`${label} rilevato da proxy: ${proxyHit}`);
+        result.proxyInferred.push({
+          key,
+          label,
+          matchedTerm: proxyHit,
+          domain: 'sleep'
+        });
+      }
+    }
+
+    return result;
+  }
+
+  /**
+   * Estrae la patologia neurologica principale con gerarchia di specificità:
+   * sottocategorie specifiche battono le voci NAS; i proxy farmacologici (es. levodopa -> Disturbo del movimento NAS)
+   * intervengono solo in assenza di diagnosi esplicita nella stessa macro-area.
    */
   function extractNeurologicalCategory(cleanText) {
     const clauses = splitClauses(cleanText);
-    const scores = new Map();
+    const stats = new Map();
 
     for (const cat of NEURO_CATEGORIES) {
-      scores.set(cat.label, 0);
+      stats.set(cat.label, {
+        cat,
+        directScore: 0,
+        proxyScore: 0
+      });
     }
 
     clauses.forEach((clause, idx) => {
       const low = clause.toLowerCase();
-      // Salta clausole chiaramente familiari o negate
-      const isFam = FAMILY_HISTORY_TRIGGERS.some((f) => low.includes(f));
-      if (isFam) return;
+      if (FAMILY_HISTORY_TRIGGERS.some((f) => low.includes(f))) return;
+      const posWeight = idx <= 2 ? 3 : 1.5;
 
       for (const cat of NEURO_CATEGORIES) {
-        for (const rx of cat.patterns) {
+        const st = stats.get(cat.label);
+        for (const rx of cat.patterns || []) {
           const m = clause.match(rx);
           if (!m) continue;
-          const neg = isNegatedOrFamily(clause, m.index, m[0].length);
-          if (neg) continue;
-          // Peso maggiore alle prime clausole (motivo della visita / diagnosi principale)
-          const weight = idx <= 2 ? 3 : 1.5;
-          scores.set(cat.label, scores.get(cat.label) + weight);
+          if (isNegatedOrFamily(clause, m.index, m[0].length)) continue;
+          st.directScore += posWeight * (cat.specificity === 2 ? 2.5 : 1);
+          break;
+        }
+        for (const rx of cat.proxyPatterns || []) {
+          const m = clause.match(rx);
+          if (!m) continue;
+          if (isNegatedOrFamily(clause, m.index, m[0].length)) continue;
+          st.proxyScore += posWeight * 0.5;
+          break;
         }
       }
     });
 
+    // Se in una macro-area esiste una diagnosi diretta specifica (specificity === 2),
+    // sopprime le voci NAS (specificity === 1) della stessa macro-area per evitare pareggi/duplicazioni.
+    const macrosWithSpecificDirect = new Set();
+    for (const st of stats.values()) {
+      if (st.cat.specificity === 2 && st.directScore > 0) {
+        macrosWithSpecificDirect.add(st.cat.macro);
+      }
+    }
+
     let bestLabel = '';
+    let bestMacro = 'Altro';
     let bestScore = 0;
+    let bestWasProxyOnly = false;
     const matchedCategories = [];
-    for (const [label, sc] of scores.entries()) {
-      if (sc > 0) matchedCategories.push(label);
-      if (sc > bestScore) {
-        bestScore = sc;
-        bestLabel = label;
+
+    for (const st of stats.values()) {
+      if (st.cat.specificity === 1 && macrosWithSpecificDirect.has(st.cat.macro)) {
+        continue;
+      }
+      const total = st.directScore > 0 ? st.directScore + st.proxyScore * 0.2 : st.proxyScore;
+      if (total <= 0) continue;
+
+      if (st.directScore > 0 || !macrosWithSpecificDirect.has(st.cat.macro)) {
+        matchedCategories.push(st.cat.label);
+      }
+      if (total > bestScore) {
+        bestScore = total;
+        bestLabel = st.cat.label;
+        bestMacro = st.cat.macro;
+        bestWasProxyOnly = st.directScore === 0 && st.proxyScore > 0;
       }
     }
 
     return {
-      category: bestLabel || 'Altro / Non specificata',
+      category: bestLabel || 'Altra patologia neurologica / Non specificata',
+      macroCategory: bestLabel ? bestMacro : 'Altro',
       multipleFound: matchedCategories.length > 1,
+      inferredByProxyOnly: bestWasProxyOnly,
       matchedCategories
     };
   }
@@ -1069,20 +1462,25 @@
         eta: null,
         sesso: '',
         categoria_neurologica: '',
+        macro_categoria_neurologica: '',
         comorb_ipertensione: false,
         comorb_dislipidemia: false,
         comorb_diabete: false,
         comorb_obesita: false,
         comorb_insufficienza_renale: false,
         comorb_tiroide: false,
-        comorb_ictus_ischemico: false,
-        comorb_ictus_emorragico: false,
-        comorb_tia: false,
         comorb_cardiopatia_ischemica: false,
         comorb_insufficienza_cardiaca: false,
         comorb_valvulopatia: false,
         comorb_aritmie: false,
         comorb_vasculopatia_periferica: false,
+        sonno_rls: false,
+        sonno_altro_movimento: false,
+        sonno_ritmo_circadiano: false,
+        sonno_respiratorio: false,
+        sonno_ipersonnia_centrale: false,
+        sonno_parasonnia_rem: false,
+        sonno_parasonnia_nrem: false,
         classe_farmaco: '',
         molecola: '',
         durata_mesi: null,
@@ -1090,13 +1488,14 @@
         trattamenti_precedenti_classi: [],
         trattamenti_precedenti_molecole: '',
         warnings: ['Inserire o incollare il testo della visita per avviare l’estrazione.'],
-        diagnostics: { proxyInferred: [], priorMedEvidence: [] }
+        diagnostics: { proxyInferred: [], priorMedEvidence: [], sleepEvidence: [] }
       };
     }
 
     const { eta, sesso } = extractAgeAndSex(normalized);
     const { cleanText, piiStrippedCount } = deidentifyText(normalized);
     const comorb = extractComorbidities(cleanText);
+    const sleep = extractComorbidSleepDisorders(cleanText);
     const neuro = extractNeurologicalCategory(cleanText);
     const med = extractSleepMedication(cleanText);
     const priorMed = extractPriorSleepMedications(cleanText);
@@ -1105,7 +1504,11 @@
     const warnings = [];
     if (eta === null) warnings.push('Età non rilevata');
     if (!sesso) warnings.push('Sesso non rilevato');
-    if (neuro.category === 'Altro / Non specificata') warnings.push('Categoria neurologica da verificare');
+    if (neuro.category === 'Altra patologia neurologica / Non specificata') {
+      warnings.push('Patologia neurologica da verificare');
+    } else if (neuro.inferredByProxyOnly) {
+      warnings.push(`Patologia neurologica inferita solo da terapia (${neuro.category}): confermare la diagnosi`);
+    }
     if (neuro.multipleFound) warnings.push('Più patologie neurologiche rilevate: confermare la principale');
     if (!med.classe_farmaco) warnings.push('Farmaco per insonnia non rilevato');
     else if (med.ambiguous) warnings.push('Farmaco con possibile doppia indicazione o politerapia: verificare');
@@ -1117,26 +1520,33 @@
       );
     }
 
+    const combinedProxyInferred = [...comorb.proxyInferred, ...sleep.proxyInferred];
+
     return {
       cleanText,
       piiStrippedCount,
       eta,
       sesso,
       categoria_neurologica: neuro.category,
+      macro_categoria_neurologica: neuro.macroCategory,
       comorb_ipertensione: comorb.ipertensione,
       comorb_dislipidemia: comorb.dislipidemia,
       comorb_diabete: comorb.diabete,
       comorb_obesita: comorb.obesita,
       comorb_insufficienza_renale: comorb.insufficienza_renale,
       comorb_tiroide: comorb.tiroide,
-      comorb_ictus_ischemico: comorb.ictus_ischemico,
-      comorb_ictus_emorragico: comorb.ictus_emorragico,
-      comorb_tia: comorb.tia,
       comorb_cardiopatia_ischemica: comorb.cardiopatia_ischemica,
       comorb_insufficienza_cardiaca: comorb.insufficienza_cardiaca,
       comorb_valvulopatia: comorb.valvulopatia,
       comorb_aritmie: comorb.aritmie,
       comorb_vasculopatia_periferica: comorb.vasculopatia_periferica,
+      sonno_rls: sleep.rls,
+      sonno_altro_movimento: sleep.altro_movimento_sonno,
+      sonno_ritmo_circadiano: sleep.ritmo_circadiano,
+      sonno_respiratorio: sleep.respiratorio_sonno,
+      sonno_ipersonnia_centrale: sleep.ipersonnia_centrale,
+      sonno_parasonnia_rem: sleep.parasonnia_rem,
+      sonno_parasonnia_nrem: sleep.parasonnia_nrem,
       classe_farmaco: med.classe_farmaco,
       molecola: med.molecola,
       durata_mesi: dur.months,
@@ -1146,10 +1556,11 @@
       warnings,
       diagnostics: {
         drugMatchType: med.matchType,
-        comorbEvidence: comorb.evidence,
-        proxyInferred: comorb.proxyInferred,
+        comorbEvidence: [...comorb.evidence, ...sleep.evidence],
+        sleepEvidence: sleep.evidence,
+        proxyInferred: combinedProxyInferred,
         priorMedEvidence: priorMed.evidence,
-        negatedOrFamilyNotes: comorb.negatedOrFamilyNotes,
+        negatedOrFamilyNotes: [...comorb.negatedOrFamilyNotes, ...sleep.negatedOrFamilyNotes],
         durationRaw: dur.raw,
         matchedNeuroCategories: neuro.matchedCategories
       }
@@ -1159,7 +1570,10 @@
   return {
     SATURN_DRUG_CLASSES,
     DRUG_DICTIONARY,
+    NEURO_CATEGORIES,
     COMORBIDITY_LABELS,
+    SLEEP_DISORDER_LABELS,
+    getNeuroMacroCategory,
     deidentifyText,
     detectPiiInMemo,
     analyzeVisitNote

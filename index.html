@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Studio SATURN — Raccolta Clinica Anonima</title>
-  <link rel="stylesheet" href="styles.css?v=2.6" />
+  <link rel="stylesheet" href="styles.css?v=2.7" />
 </head>
 <body>
   <header class="topbar">
@@ -266,14 +266,52 @@
                 <label for="neuroSelect">Patologia neurologica *</label>
                 <select id="neuroSelect" name="categoria_neurologica" required data-error="neuroError">
                   <option value="">Seleziona…</option>
-                  <option value="Malattie neurodegenerative / Demenze / Parkinson">Malattie neurodegenerative / Demenze / Parkinson</option>
-                  <option value="Cefalee / Emicrania">Cefalee / Emicrania</option>
-                  <option value="Epilessia">Epilessia</option>
-                  <option value="Malattie demielinizzanti (SM / NMOSD)">Malattie demielinizzanti (SM / NMOSD)</option>
-                  <option value="Malattie cerebrovascolari">Malattie cerebrovascolari</option>
-                  <option value="Neuropatie periferiche / Neuromuscolari">Neuropatie periferiche / Neuromuscolari</option>
-                  <option value="Altri disturbi del movimento">Altri disturbi del movimento</option>
-                  <option value="Altro / Non specificata">Altro / Non specificata</option>
+                  <optgroup label="Cefalee">
+                    <option value="Emicrania">Emicrania</option>
+                    <option value="Cefalea muscolo-tensiva">Cefalea muscolo-tensiva</option>
+                    <option value="Cefalea autonomico-trigeminale">Cefalea autonomico-trigeminale</option>
+                    <option value="Cefalea secondaria">Cefalea secondaria</option>
+                    <option value="Cefalea non altrimenti specificata (NAS)">Cefalea non altrimenti specificata (NAS)</option>
+                  </optgroup>
+                  <optgroup label="Demenze e disturbi neurocognitivi">
+                    <option value="Malattia di Alzheimer">Malattia di Alzheimer</option>
+                    <option value="Demenza a Corpi di Lewy">Demenza a Corpi di Lewy</option>
+                    <option value="Demenza vascolare">Demenza vascolare</option>
+                    <option value="Altra demenza">Altra demenza</option>
+                    <option value="Demenza non altrimenti specificata (NAS)">Demenza non altrimenti specificata (NAS)</option>
+                  </optgroup>
+                  <optgroup label="Disturbi del movimento">
+                    <option value="Malattia di Parkinson">Malattia di Parkinson</option>
+                    <option value="Parkinsonismo atipico">Parkinsonismo atipico</option>
+                    <option value="Altro disturbo del movimento">Altro disturbo del movimento</option>
+                    <option value="Disturbo del movimento non altrimenti specificato (NAS)">Disturbo del movimento non altrimenti specificato (NAS)</option>
+                  </optgroup>
+                  <optgroup label="Malattie demielinizzanti del SNC">
+                    <option value="Sclerosi multipla">Sclerosi multipla</option>
+                    <option value="Disturbi dello spettro della neuromielite ottica (NMOSD)">Disturbi dello spettro della neuromielite ottica (NMOSD)</option>
+                    <option value="Malattia associata ad anticorpi anti-MOG (MOGAD)">Malattia associata ad anticorpi anti-MOG (MOGAD)</option>
+                    <option value="Altra malattia demielinizzante">Altra malattia demielinizzante</option>
+                    <option value="Malattia demielinizzante non altrimenti specificata (NAS)">Malattia demielinizzante non altrimenti specificata (NAS)</option>
+                  </optgroup>
+                  <optgroup label="Malattie neuromuscolari">
+                    <option value="Neuropatia / polineuropatia">Neuropatia / polineuropatia</option>
+                    <option value="Miopatia / distrofia muscolare">Miopatia / distrofia muscolare</option>
+                    <option value="Malattie della giunzione neuromuscolare">Malattie della giunzione neuromuscolare</option>
+                    <option value="Malattia del motoneurone">Malattia del motoneurone</option>
+                    <option value="Altra malattia neuromuscolare">Altra malattia neuromuscolare</option>
+                    <option value="Malattia neuromuscolare non altrimenti specificata (NAS)">Malattia neuromuscolare non altrimenti specificata (NAS)</option>
+                  </optgroup>
+                  <optgroup label="Epilessia">
+                    <option value="Epilessia">Epilessia</option>
+                  </optgroup>
+                  <optgroup label="Malattie cerebrovascolari">
+                    <option value="Ictus ischemico">Ictus ischemico</option>
+                    <option value="Ictus emorragico">Ictus emorragico</option>
+                    <option value="Altra malattia cerebrovascolare">Altra malattia cerebrovascolare</option>
+                  </optgroup>
+                  <optgroup label="Altro">
+                    <option value="Altra patologia neurologica / Non specificata">Altra patologia neurologica / Non specificata</option>
+                  </optgroup>
                 </select>
                 <div id="neuroError" class="error-msg">Selezionare la patologia neurologica principale.</div>
               </div>
@@ -297,12 +335,9 @@
             </fieldset>
 
             <fieldset class="comorb-group">
-              <legend>Comorbidità cardio- e cerebrovascolari</legend>
+              <legend>Comorbidità cardiovascolari</legend>
               <div class="checkbox-grid">
                 <label class="check-item" data-comorb-wrap="ipertensione"><input type="checkbox" id="comorbIpt" /> Ipertensione arteriosa</label>
-                <label class="check-item" data-comorb-wrap="ictus_ischemico"><input type="checkbox" id="comorbIctusIsc" /> Ictus ischemico</label>
-                <label class="check-item" data-comorb-wrap="ictus_emorragico"><input type="checkbox" id="comorbIctusEmo" /> Ictus emorragico</label>
-                <label class="check-item" data-comorb-wrap="tia"><input type="checkbox" id="comorbTia" /> TIA</label>
                 <label class="check-item" data-comorb-wrap="cardiopatia_ischemica"><input type="checkbox" id="comorbCad" /> Cardiopatia ischemica</label>
                 <label class="check-item" data-comorb-wrap="insufficienza_cardiaca"><input type="checkbox" id="comorbHf" /> Insufficienza cardiaca</label>
                 <label class="check-item" data-comorb-wrap="valvulopatia"><input type="checkbox" id="comorbValv" /> Patologia cardiaca valvolare</label>
@@ -312,16 +347,29 @@
               
               <div class="field comorb-other-field">
                 <label for="comorbAltraInput">Altra patologia rilevante (specificare)</label>
-                <span id="comorbAltraHint" class="hint">Facoltativo. Indicare solo il nome della patologia (es. BPCO, OSAS); eventuali dati identificativi vengono rimossi localmente.</span>
+                <span id="comorbAltraHint" class="hint">Facoltativo. Indicare solo il nome della patologia (es. BPCO); eventuali dati identificativi vengono rimossi localmente.</span>
                 <input
                   type="text"
                   id="comorbAltraInput"
                   name="comorb_altra"
                   maxlength="120"
                   aria-describedby="comorbAltraHint"
-                  placeholder="Es. BPCO, OSAS"
+                  placeholder="Es. BPCO"
                 />
                 <div id="comorbAltraPiiMsg" class="field-inline-msg" hidden></div>
+              </div>
+            </fieldset>
+
+            <fieldset class="comorb-group">
+              <legend>Disturbi del sonno comorbidi</legend>
+              <div class="checkbox-grid">
+                <label class="check-item" data-comorb-wrap="rls"><input type="checkbox" id="sonnoRls" /> Sindrome delle gambe senza riposo (RLS)</label>
+                <label class="check-item" data-comorb-wrap="altro_movimento_sonno"><input type="checkbox" id="sonnoAltroMov" /> Altro disturbo del movimento in sonno</label>
+                <label class="check-item" data-comorb-wrap="ritmo_circadiano"><input type="checkbox" id="sonnoCircadiano" /> Disturbo del ritmo circadiano</label>
+                <label class="check-item" data-comorb-wrap="respiratorio_sonno"><input type="checkbox" id="sonnoRespiratorio" /> Disturbo respiratorio in sonno (es. OSAS)</label>
+                <label class="check-item" data-comorb-wrap="ipersonnia_centrale"><input type="checkbox" id="sonnoIpersonnia" /> Ipersonnia centrale</label>
+                <label class="check-item" data-comorb-wrap="parasonnia_rem"><input type="checkbox" id="sonnoParasonniaRem" /> Parasonnia REM (es. RBD)</label>
+                <label class="check-item" data-comorb-wrap="parasonnia_nrem"><input type="checkbox" id="sonnoParasonniaNrem" /> Parasonnia NREM</label>
               </div>
             </fieldset>
 
@@ -463,7 +511,7 @@
   </dialog>
 
   <script src="qrcode.js"></script>
-  <script src="nlp-engine.js?v=2.6"></script>
-  <script src="app.js?v=2.6"></script>
+  <script src="nlp-engine.js?v=2.7"></script>
+  <script src="app.js?v=2.7"></script>
 </body>
 </html>
