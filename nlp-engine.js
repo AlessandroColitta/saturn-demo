@@ -186,10 +186,15 @@
     'escluso', 'esclusa', 'assente', 'assenti', 'negativo', 'negativa', 'negativi',
     'non confermato', 'non confermata', 'sospeso', 'sospesa', ': no', ': assente', ': negativo', '(-)'];
 
-  const FAMILY_HISTORY_TRIGGERS = [
-    'familiarità', 'familiarita', 'anamnesi familiare', 'storia familiare',
-    'madre', 'padre', 'genitori', 'genitore', 'fratello', 'sorella', 'nonno', 'nonna', 'zio', 'zia', 'figlio', 'figlia'
+  const FAMILY_HISTORY_REGEXES = [
+    /\bfamiliarit[aà]\b/i, /\banamnesi\s+familiare\b/i, /\bstoria\s+familiare\b/i,
+    /\bmadre\b/i, /\bpadre\b/i, /\bgenitor[ei]\b/i, /\bfratello\b/i, /\bsorella\b/i,
+    /\bnonn[oa]\b/i, /\bzi[oa]\b/i, /\bfigli[oa]\b/i
   ];
+
+  function hasFamilyHistory(clause) {
+    return FAMILY_HISTORY_REGEXES.some((rx) => rx.test(clause));
+  }
 
   const PRIOR_TREATMENT_TRIGGERS = [
     'in passato', 'precedentemente', 'in precedenza', 'pregressa terapia', 'pregresso trattamento',
@@ -521,7 +526,7 @@
     rls: 'Sindrome delle gambe senza riposo',
     altro_movimento_sonno: 'Altro disturbo del movimento in sonno',
     ritmo_circadiano: 'Disturbo del ritmo circadiano',
-    respiratorio_sonno: 'Disturbo respiratorio in sonno (es. OSAS)',
+    respiratorio_sonno: 'Disturbo respiratorio in sonno',
     ipersonnia_centrale: 'Ipersonnia centrale',
     rbd: 'Disturbo comportamentale in sonno REM (RBD)',
     parasonnia_rem: 'Altra parasonnia REM',
@@ -894,8 +899,8 @@
   }
 
   function isNeverUsedOrFamilyClause(clause) {
+    if (hasFamilyHistory(clause)) return true;
     const low = clause.toLowerCase();
-    if (FAMILY_HISTORY_TRIGGERS.some((f) => low.includes(f))) return true;
     return TRUE_NEVER_USED_TRIGGERS.some((t) => low.includes(t));
   }
 
@@ -903,10 +908,8 @@
    * Verifica se un match all'interno di una clausola è negato o riferito ad anamnesi familiare.
    */
   function isNegatedOrFamily(clause, matchIndex, matchLength) {
+    if (hasFamilyHistory(clause)) return 'family';
     const low = clause.toLowerCase();
-    for (const fam of FAMILY_HISTORY_TRIGGERS) {
-      if (low.includes(fam)) return 'family';
-    }
 
     const before = low.slice(Math.max(0, matchIndex - 50), matchIndex);
     const after = low.slice(matchIndex + matchLength, Math.min(low.length, matchIndex + matchLength + 30));
@@ -1182,8 +1185,7 @@
     }
 
     clauses.forEach((clause, idx) => {
-      const low = clause.toLowerCase();
-      if (FAMILY_HISTORY_TRIGGERS.some((f) => low.includes(f))) return;
+      if (hasFamilyHistory(clause)) return;
       const posWeight = idx <= 2 ? 3 : 1.5;
 
       for (const cat of NEURO_CATEGORIES) {

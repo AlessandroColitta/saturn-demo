@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Studio SATURN — Raccolta Clinica Anonima</title>
-  <link rel="stylesheet" href="styles.css?v=2.9" />
+  <link rel="stylesheet" href="styles.css?v=2.10" />
 </head>
 <body>
   <header class="topbar">
@@ -194,11 +194,15 @@
 
           <div class="preset-bar" aria-label="Esempi clinici dimostrativi">
             <span class="preset-label">Esempi:</span>
-            <button type="button" class="btn-chip" data-preset="parkinson">Parkinson + FA</button>
-            <button type="button" class="btn-chip" data-preset="stroke">Ictus + IMA</button>
-            <button type="button" class="btn-chip" data-preset="emicrania">Emicrania + DORA</button>
-            <button type="button" class="btn-chip" data-preset="sm">SM + refuso</button>
+            <button type="button" class="btn-chip" data-preset="ex1">Esempio 1</button>
+            <button type="button" class="btn-chip" data-preset="ex2">Esempio 2</button>
+            <button type="button" class="btn-chip" data-preset="ex3">Esempio 3</button>
+            <button type="button" class="btn-chip" data-preset="ex4">Esempio 4</button>
+            <button type="button" class="btn-chip" data-preset="ex5">Esempio 5</button>
           </div>
+          <p class="hint" style="margin: 0;">
+            Selezioni uno degli esempi oppure incolli direttamente il testo di una visita ambulatoriale per testare l’estrazione locale delle variabili cliniche.
+          </p>
 
           <div class="field">
             <label for="visitNoteInput">Testo della visita</label>
@@ -366,7 +370,7 @@
                 <label class="check-item" data-comorb-wrap="rls"><input type="checkbox" id="sonnoRls" /> Sindrome delle gambe senza riposo</label>
                 <label class="check-item" data-comorb-wrap="altro_movimento_sonno"><input type="checkbox" id="sonnoAltroMov" /> Altro disturbo del movimento in sonno</label>
                 <label class="check-item" data-comorb-wrap="ritmo_circadiano"><input type="checkbox" id="sonnoCircadiano" /> Disturbo del ritmo circadiano</label>
-                <label class="check-item" data-comorb-wrap="respiratorio_sonno"><input type="checkbox" id="sonnoRespiratorio" /> Disturbo respiratorio in sonno (es. OSAS)</label>
+                <label class="check-item" data-comorb-wrap="respiratorio_sonno"><input type="checkbox" id="sonnoRespiratorio" /> Disturbo respiratorio in sonno</label>
                 <label class="check-item" data-comorb-wrap="ipersonnia_centrale"><input type="checkbox" id="sonnoIpersonnia" /> Ipersonnia centrale</label>
                 <label class="check-item" data-comorb-wrap="rbd"><input type="checkbox" id="sonnoRbd" /> Disturbo comportamentale in sonno REM (RBD)</label>
                 <label class="check-item" data-comorb-wrap="parasonnia_rem"><input type="checkbox" id="sonnoParasonniaRem" /> Altra parasonnia REM</label>
@@ -485,7 +489,7 @@
   </dialog>
 
   <script src="qrcode.js"></script>
-  <script src="nlp-engine.js?v=2.9"></script>
-  <script src="app.js?v=2.9"></script>
+  <script src="nlp-engine.js?v=2.10"></script>
+  <script src="app.js?v=2.10"></script>
 </body>
 </html>

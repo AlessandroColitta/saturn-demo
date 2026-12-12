@@ -15,14 +15,16 @@
   const FOCUS_SYNC_COOLDOWN_MS = 2500;
 
   const SAMPLE_NOTES = {
-    parkinson:
-      'Paziente: Rossi Mario, CF RSSMRA54E14G702X, nato il 14/05/1954, M. Giunge a controllo per Malattia di Parkinson in trattamento con levodopa/carbidopa. Anamnesi: ipertensione arteriosa in ramipril; assume apixaban 5 mg x 2/die; RBD in sonno; nega diabete mellito. Insonnia di mantenimento da 18 mesi, attualmente assume Stilnox 10 mg 1 cp la sera.',
-    stroke:
-      'Sig.ra Verdi Anna, 66 anni, F, tel 3471234567. Esiti di ictus ischemico emisferico destro e stenosi carotidea. Pregresso IMA trattato con PTCA; dislipidemia in terapia con atorvastatina 20 mg; utilizza CPAP notturna. Insonnia cronica: assume Trittico 50 mg la sera da 12 mesi.',
-    emicrania:
-      'Sig.ra Bianchi Elena, 44 anni, F. Emicrania cronica senza aura in profilassi con erenumab. Familiarità per ipertensione arteriosa (madre); paziente non ipertesa, nega diabete, valvulopatie e aritmie. In passato ha assunto Stilnox e Minias sospesi per inefficacia; attualmente assume Daridorexant 50 mg la sera da 4 mesi con buona tollerabilità.',
-    sm:
-      'Sesso: F, anni 51. Sclerosi multipla recidivante-remittente (SMRR) in trattamento con ocrelizumab. Dislipidemia in atorvastatina 20 mg; BMI 32.4; sindrome delle gambe senza riposo (RLS). Insonnia iniziale: assume lormetazepan gocce la sera da lungo tempo.'
+    ex1:
+      'Paziente: Rossi Mario, CF RSSMRA54E14G702X, nato il 14/05/1954, M. Giunge a controllo per Malattia di Parkinson in trattamento con levodopa/carbidopa. Anamnesi: ipertensione arteriosa in ramipril; assume apixaban 5 mg x 2/die; utilizza CPAP notturna; riferisce RBD in sonno; nega diabete mellito. Insonnia di mantenimento da 18 mesi, attualmente assume Stilnox 10 mg 1 cp la sera.',
+    ex2:
+      'Sig.ra Verdi Anna, 66 anni, F, tel 3471234567. Esiti di ictus ischemico emisferico destro e stenosi carotidea. Pregresso IMA trattato con PTCA; insufficienza renale cronica stadio III; dislipidemia in terapia con atorvastatina 20 mg. Insonnia cronica: assume Trittico 50 mg la sera da 12 mesi; inoltre assume Circadin 2 mg la sera da 4 mesi.',
+    ex3:
+      'Sig.ra Bianchi Elena, 44 anni, F. Emicrania cronica senza aura in profilassi con erenumab. Familiarità per ipertensione arteriosa (madre); paziente non ipertesa, nega diabete, valvulopatie e aritmie. In passato ha assunto Stilnox, Minias e Trazodone sospesi per inefficacia; attualmente assume Daridorexant 50 mg la sera da 4 mesi con buona tollerabilità.',
+    ex4:
+      'Sesso: F. Sclerosi multipla recidivante-remittente (SMRR) in trattamento con ocrelizumab. Assume Eutirox 75 mcg/die; BMI 32.4; sindrome delle gambe senza riposo. Insonnia iniziale: assume lormetazepan gocce la sera da lungo tempo.',
+    ex5:
+      '61 anni, M. Polineuropatia diabetica in trattamento con Pregabalin 75 mg x 2/die per dolore neuropatico. Anamnesi: diabete mellito tipo 2 in metformina; BPCO in terapia inalatoria; riferisce episodi di sonnambulismo in sonno. Insonnia cronica: assume Esnoxiben 2 mg la sera da 6 mesi.'
   };
 
   const el = {
