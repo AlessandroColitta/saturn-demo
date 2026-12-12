@@ -1483,7 +1483,7 @@
     // Banner dedicato se almeno una comorbidità è dedotta da proxy farmacologico
     showProxyReviewBanner(res.diagnostics.proxyInferred || []);
 
-    el.piiBadge.textContent = `${res.piiStrippedCount} identificativi rimossi localmente`;
+    el.piiBadge.textContent = `${res.piiStrippedCount} identificativi rimossi`;
     el.drugBadge.textContent = res.molecola
       ? `Farmaco: ${res.molecola} (${res.diagnostics.drugMatchType})`
       : 'Farmaco: non rilevato';
