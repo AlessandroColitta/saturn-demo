@@ -1185,7 +1185,7 @@
     { value: 'Antidepressivi sedativi a basso dosaggio', label: 'Antidepressivi sedativi a basso dosaggio' },
     { value: "Antagonisti dei recettori dell'orexina (DORA)", label: "Antagonisti dei recettori dell'orexina (DORA)" },
     { value: 'Melatonina RP', label: 'Melatonina' },
-    { value: 'Antipsicotici / altri off-label', label: 'Antipsicotici / altri off-label' }
+    { value: 'Altri off-label', label: 'Altri off-label' }
   ];
 
   let medRowSeq = 0;
@@ -1485,7 +1485,9 @@
 
     el.piiBadge.textContent = `${res.piiStrippedCount} identificativi rimossi`;
     el.drugBadge.textContent = res.molecola
-      ? `Farmaco: ${res.molecola} (${res.diagnostics.drugMatchType})`
+      ? (res.diagnostics.drugMatchType && res.diagnostics.drugMatchType !== 'exact'
+        ? `Farmaco: ${res.molecola} (${res.diagnostics.drugMatchType})`
+        : `Farmaco: ${res.molecola}`)
       : 'Farmaco: non rilevato';
 
     el.warningsList.innerHTML = '';

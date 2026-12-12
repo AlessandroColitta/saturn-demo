@@ -22,7 +22,7 @@
     AD: 'Antidepressivi sedativi a basso dosaggio',
     DORA: "Antagonisti dei recettori dell'orexina (DORA)",
     MEL: 'Melatonina RP',
-    OFF: 'Antipsicotici / altri off-label'
+    OFF: 'Altri off-label'
   };
 
   // Dizionario compatto AIFA/ATC (principi attivi + principali nomi commerciali italiani)
