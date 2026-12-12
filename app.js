@@ -16,11 +16,11 @@
 
   const SAMPLE_NOTES = {
     ex1:
-      'Paziente: Rossi Mario, CF RSSMRA54E14G702X, nato il 14/05/1954, M. Giunge a controllo per Malattia di Parkinson in trattamento con levodopa/carbidopa. Anamnesi patologica remota: ipertensione arteriosa; RBD diagnosticato presso altro centro. In terapi domiciliare: ramipril; apixaban 5 mg x 2/die; CPAP notturna; assume Stilnox 10 mg 1 cp la sera per aumento della latenza di sonno su indicazione del curante.',
+      'Paziente: Rossi Mario, CF RSSMRA54E14G702X, nato il 14/05/1954, M. Giunge a controllo per Malattia di Parkinson in trattamento con levodopa/carbidopa. Anamnesi patologica remota: ipertensione arteriosa; RBD diagnosticato presso altro centro. In terapia domiciliare: ramipril; apixaban 5 mg x 2/die; CPAP notturna; assume Stilnox 10 mg 1 cp la sera per aumento della latenza di sonno su indicazione del curante.',
     ex2:
       'Sig.ra Verdi Anna, 66 anni, F, tel 3471234567. Ricoverata recentemente nella U.O. Neurologia di questo presidio ospedaliero per ictus ischemico nucleocapsulare destro e stenosi carotidea. Primo controllo in seguito alla dimissione. In APR: pregresso IMA trattato con PTCA; insufficienza renale cronica stadio III;   sindrome delle gambe senza riposo; dislipidemia in terapia con atorvastatina 20 mg; insonnia cronica per cui assume Trittico 50 mg la sera da 12 mesi; inoltre assume Circadin 2 mg la sera da 4 mesi.',
     ex3:
-      'Sig.ra Bianchi Elena, 44 anni, F. A controllo per emicrania cronica senza aura in profilassi con topiramato. Familiarità per ipertensione arteriosa (madre); nega ipertertensione, diabete, cardiopatia e aritmie. Per insonnia, in passato ha assunto Stilnox, Minias e Trazodone sospesi per inefficacia; attualmente assume Daridorexant 50 mg la sera da 4 mesi con buona tollerabilità.',
+      'Sig.ra Bianchi Elena, 44 anni, F. A controllo per emicrania cronica senza aura in profilassi con topiramato. Familiarità per ipertensione arteriosa (madre); nega ipertensione, diabete, cardiopatia e aritmie. Per insonnia, in passato ha assunto Stilnox, Minias e Trazodone sospesi per inefficacia; attualmente assume Daridorexant 50 mg la sera da 4 mesi con buona tollerabilità.',
     ex4:
       'Sesso: F. Controllo in sclerosi multipla recidivante-remittente (SMRR) in trattamento con ocrelizumab. In terapia: Eutirox 75 mcg/die; lormetazepan gocce la sera da lungo tempo per insonnia iniziale; BMI 32.4.',
     ex5:
