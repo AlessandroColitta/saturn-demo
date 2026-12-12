@@ -1485,8 +1485,8 @@
 
     el.piiBadge.textContent = `${res.piiStrippedCount} identificativi rimossi`;
     el.drugBadge.textContent = res.molecola
-      ? (res.diagnostics.drugMatchType && res.diagnostics.drugMatchType !== 'exact'
-        ? `Farmaco: ${res.molecola} (${res.diagnostics.drugMatchType})`
+      ? (res.diagnostics.drugMatchType && res.diagnostics.drugMatchType.startsWith('fuzzy')
+        ? `Farmaco: ${res.molecola} (errore di spelling)`
         : `Farmaco: ${res.molecola}`)
       : 'Farmaco: non rilevato';
 
