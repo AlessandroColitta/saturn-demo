@@ -16,15 +16,15 @@
 
   const SAMPLE_NOTES = {
     ex1:
-      'Paziente: Rossi Mario, CF RSSMRA54E14G702X, nato il 14/05/1954, M. Giunge a controllo per Malattia di Parkinson in trattamento con levodopa/carbidopa. Anamnesi: ipertensione arteriosa in ramipril; assume apixaban 5 mg x 2/die; utilizza CPAP notturna; riferisce RBD in sonno; nega diabete mellito. Insonnia di mantenimento da 18 mesi, attualmente assume Stilnox 10 mg 1 cp la sera.',
+      'Paziente: Rossi Mario, CF RSSMRA54E14G702X, nato il 14/05/1954, M. Giunge a controllo per Malattia di Parkinson in trattamento con levodopa/carbidopa. Anamnesi: ipertensione arteriosa in ramipril; assume apixaban 5 mg x 2/die; utilizza CPAP notturna; RBD diagnosticato presso altro centro; nega diabete mellito. Attualmente assume Stilnox 10 mg 1 cp la sera per aumento della latenza di sonno.',
     ex2:
-      'Sig.ra Verdi Anna, 66 anni, F, tel 3471234567. Esiti di ictus ischemico emisferico destro e stenosi carotidea. Pregresso IMA trattato con PTCA; insufficienza renale cronica stadio III; dislipidemia in terapia con atorvastatina 20 mg. Insonnia cronica: assume Trittico 50 mg la sera da 12 mesi; inoltre assume Circadin 2 mg la sera da 4 mesi.',
+      'Sig.ra Verdi Anna, 66 anni, F, tel 3471234567. Ricoverata recentemente nella U.O. Neurologia di questo presidio ospedaliero per ictus ischemico nucleocapsulare destro e stenosi carotidea. Primo controllo in seguito alla dimissione. In APR: pregresso IMA trattato con PTCA; insufficienza renale cronica stadio III;   sindrome delle gambe senza riposo; dislipidemia in terapia con atorvastatina 20 mg; insonnia cronica per cui assume Trittico 50 mg la sera da 12 mesi; inoltre assume Circadin 2 mg la sera da 4 mesi.',
     ex3:
-      'Sig.ra Bianchi Elena, 44 anni, F. Emicrania cronica senza aura in profilassi con erenumab. Familiarità per ipertensione arteriosa (madre); paziente non ipertesa, nega diabete, valvulopatie e aritmie. In passato ha assunto Stilnox, Minias e Trazodone sospesi per inefficacia; attualmente assume Daridorexant 50 mg la sera da 4 mesi con buona tollerabilità.',
+      'Sig.ra Bianchi Elena, 44 anni, F. A controllo per emicrania cronica senza aura in profilassi con topiramato. Familiarità per ipertensione arteriosa (madre); nega ipertertensione, diabete, cardiopatia e aritmie. Per insonnia, in passato ha assunto Stilnox, Minias e Trazodone sospesi per inefficacia; attualmente assume Daridorexant 50 mg la sera da 4 mesi con buona tollerabilità.',
     ex4:
-      'Sesso: F. Sclerosi multipla recidivante-remittente (SMRR) in trattamento con ocrelizumab. Assume Eutirox 75 mcg/die; BMI 32.4; sindrome delle gambe senza riposo. Insonnia iniziale: assume lormetazepan gocce la sera da lungo tempo.',
+      'Sesso: F. Controllo in sclerosi multipla recidivante-remittente (SMRR) in trattamento con ocrelizumab. In terapia: Eutirox 75 mcg/die; lormetazepan gocce la sera da lungo tempo per insonnia iniziale; BMI 32.4.',
     ex5:
-      '61 anni, M. Polineuropatia diabetica in trattamento con Pregabalin 75 mg x 2/die per dolore neuropatico. Anamnesi: diabete mellito tipo 2 in metformina; BPCO in terapia inalatoria; riferisce episodi di sonnambulismo in sonno. Insonnia cronica: assume Esnoxiben 2 mg la sera da 6 mesi.'
+      '61 anni, M. In visita per parestesie tipo formicolio degli arti inferiori. In APR: diabete mellito tipo II; BPCO in terapia inalatoria; pregressi episodi di sonnambulismo; insonnia cronica per cui assume Esnoxiben 2 mg la sera da 6 mesi. Per la sintomatologia riferita, iniziata terapia con Pregabalin 75 mg x 2/die su indicazione del curante. '
   };
 
   const el = {
